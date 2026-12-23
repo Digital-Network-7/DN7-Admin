@@ -1,0 +1,69 @@
+import { useEffect, useRef, useState } from 'react'
+import { reasons, type Reason, type Session } from './api'
+import { reasonName, type Text } from './text'
+
+export type DecisionProps = {
+  session: Session
+  t: Text
+  cancel: () => void
+  finish: (error?: unknown) => void
+}
+
+export function useModal() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const node = dialog.current!
+    node.showModal()
+    return () => node.close()
+  }, [])
+  return dialog
+}
+
+export function useSubmission(finish: DecisionProps['finish']) {
+  const pending = useRef(false)
+  const [saving, setSaving] = useState(false)
+  async function perform(action: () => Promise<unknown>) {
+    if (pending.current) return
+    pending.current = true
+    setSaving(true)
+    try {
+      await action()
+    } catch (error) {
+      finish(error)
+      return
+    }
+    finish()
+  }
+  return { saving, perform }
+}
+
+export function ReasonField({
+  t,
+  saving,
+  reason,
+  setReason,
+}: {
+  t: Text
+  saving: boolean
+  reason: Reason | ''
+  setReason: (value: Reason | '') => void
+}) {
+  return (
+    <label>
+      {t('Reason', '变更原因')}
+      <select
+        required
+        value={reason}
+        disabled={saving}
+        onChange={(e) => setReason(e.target.value as Reason | '')}
+      >
+        <option value="">{t('Select a reason', '请选择原因')}</option>
+        {reasons.map((r) => (
+          <option key={r} value={r}>
+            {reasonName(t, r)}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}

@@ -513,6 +513,59 @@ td button {
   text-transform: capitalize;
   color: var(--light);
 }
+button.edit-membership {
+  color: var(--accent);
+  background: #172746;
+  border: 1px solid #2c426b;
+}
+button.edit-membership:hover:not(:disabled) {
+  background: #21345b;
+}
+dialog.membership {
+  width: min(465px, calc(100% - 30px));
+}
+.membership form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.membership .dialog-title svg {
+  color: var(--accent);
+}
+.membership dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  padding-top: 11px;
+  margin-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.membership dt,
+#deadline-help {
+  color: var(--light);
+}
+.membership dd {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.membership input {
+  min-width: 0;
+}
+#deadline-help {
+  font-size: 12px;
+  font-weight: 400;
+}
+.membership .warning,
+#deadline-help.invalid {
+  color: var(--warn);
+}
+.membership .check {
+  display: flex;
+  align-items: center;
+}
+.membership .check input {
+  flex-shrink: 0;
+}
 .you {
   color: var(--soft);
   font-size: 13px;
@@ -768,6 +821,41 @@ footer {
   }
   dialog {
     padding: 21px;
+  }
+}
+@media (max-width: 440px), (max-height: 730px) {
+  dialog.membership {
+    padding: 16px;
+    max-height: calc(100dvh - 22px);
+    scroll-padding-block: 16px 76px;
+  }
+  .membership form {
+    gap: 10px;
+  }
+  .membership form label {
+    gap: 5px;
+  }
+  .membership .subject {
+    padding: 9px 11px;
+  }
+  .membership dl {
+    grid-template-columns: max-content minmax(0, 1fr);
+    margin-top: 7px;
+    padding-top: 7px;
+    font-size: 12px;
+    gap: 2px 8px;
+  }
+  .membership p {
+    line-height: 1.45;
+  }
+  .membership footer {
+    position: sticky;
+    bottom: -2px;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 8px 0 2px;
+    background: var(--surface);
+    box-shadow: 0 14px var(--surface);
   }
 }
 @media (max-width: 370px) {

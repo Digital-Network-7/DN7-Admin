@@ -86,3 +86,82 @@ describe('operator scope', () => {
     ])
   })
 })
+
+describe('personal membership authority', () => {
+  const before = { plan: 'free', revision: 9, starts_at: 1900000000, ends_at: null } as const
+  const decision = { command: 'grant', plan: 'pro', ends_at: 1900010000 } as const
+  const result = {
+    plan: 'pro',
+    revision: 10,
+    starts_at: 1900000100,
+    ends_at: decision.ends_at,
+  } as const
+
+  it('uses a fresh operation key with the entitlement revision and checks the full resulting decision', async () => {
+    const call = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(result))
+      .mockResolvedValueOnce(Response.json({ ...result, ends_at: 1900009000 }))
+    vi.stubGlobal('fetch', call)
+    await expect(
+      api.changeMembership(session, account, before, decision, 'request'),
+    ).resolves.toEqual(result)
+    await expect(
+      api.changeMembership(session, account, before, decision, 'request'),
+    ).rejects.toMatchObject({ status: 502 })
+    expect(call).toHaveBeenCalledTimes(2)
+    const operations = new Set<string>()
+    for (const [url, options] of call.mock.calls) {
+      expect(url).toBe('/admin/v1/accounts/' + id + '/membership')
+      expect(options.method).toBe('PUT')
+      expect(options.headers['If-Match']).toBe('"9"')
+      expect(options.headers['X-CSRF-Token']).toBe(token)
+      expect(JSON.parse(options.body)).toEqual({ ...decision, reason: 'request', confirm: true })
+      const key = options.headers['Idempotency-Key']
+      expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+      operations.add(key)
+    }
+    expect(operations.size).toBe(2)
+  })
+  it('rejects changed operator sessions before displaying entitlement details', async () => {
+    const call = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(before))
+      .mockResolvedValueOnce(Response.json({ ...session, csrf_token: 'c'.repeat(43) }))
+    vi.stubGlobal('fetch', call)
+    await expect(api.membership(session, account)).rejects.toMatchObject({ status: 401 })
+  })
+  it('refuses inconsistent terms, stale tier state and invalid automated changes', async () => {
+    const call = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ ...before, ends_at: 1900010000 }))
+      .mockResolvedValueOnce(Response.json({ ...result, ends_at: result.starts_at }))
+      .mockResolvedValueOnce(Response.json({ ...result, ends_at: null }))
+      .mockResolvedValueOnce(Response.json(result))
+      .mockResolvedValueOnce(Response.json(session))
+    vi.stubGlobal('fetch', call)
+    for (let i = 0; i < 3; i++)
+      await expect(api.membership(session, account)).rejects.toMatchObject({ status: 502 })
+    await expect(api.membership(session, account)).rejects.toMatchObject({ status: 412 })
+    const support = { ...session, operator: { ...session.operator, role: 'support' as const } }
+    await expect(api.membership(support, account)).rejects.toMatchObject({ status: 403 })
+    await expect(
+      api.changeMembership(support, account, before, decision, 'review'),
+    ).rejects.toMatchObject({ status: 403 })
+    await expect(
+      api.changeMembership(session, { ...account, suspended: true }, before, decision, 'review'),
+    ).rejects.toMatchObject({ status: 403 })
+    await expect(
+      api.changeMembership(session, account, before, { ...decision, command: 'replace' }, 'review'),
+    ).rejects.toMatchObject({ status: 400 })
+    expect(call).toHaveBeenCalledTimes(5)
+  })
+  it('never resends an operation after an uncertain result', async () => {
+    const request = vi.fn().mockRejectedValue(new Error('connection lost'))
+    vi.stubGlobal('fetch', request)
+    await expect(
+      api.changeMembership(session, account, before, decision, 'review'),
+    ).rejects.toMatchObject({ status: 0 })
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+})

@@ -36,10 +36,29 @@ const authenticated = z.strictObject({
   csrf_token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   expires_at: count,
 })
+const tier = z.enum(['free', 'pro', 'ultra'])
+const timestamp = count.max(253402300799)
+const membership = z
+  .strictObject({
+    plan: tier,
+    revision,
+    starts_at: timestamp,
+    ends_at: timestamp.nullable(),
+  })
+  .refine((value) =>
+    value.plan === 'free'
+      ? value.ends_at === null
+      : value.ends_at !== null && value.ends_at > value.starts_at,
+  )
+export type Membership = z.infer<typeof membership>
+export type Decision =
+  | { command: 'grant' | 'replace'; plan: 'pro' | 'ultra'; ends_at: number }
+  | { command: 'end'; plan: 'free'; ends_at: null }
+
 const account = z.strictObject({
   id,
   masked_email: z.string().regex(/^(?:.•••@.•••|•••)$/u),
-  plan: z.enum(['free', 'pro', 'ultra']),
+  plan: tier,
   suspended: z.boolean(),
   version: revision,
 })
@@ -115,6 +134,7 @@ async function request<T>(
     csrf?: string
     body?: unknown
     version?: number
+    operation?: string
     signal?: AbortSignal
   } = {},
 ): Promise<T> {
@@ -122,6 +142,7 @@ async function request<T>(
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (csrf) headers['X-CSRF-Token'] = csrf
   if (version !== undefined) headers['If-Match'] = '"' + revision.parse(version) + '"'
+  if (options.operation !== undefined) headers['Idempotency-Key'] = id.parse(options.operation)
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const timeout = AbortSignal.timeout(18000)
   let response: Response
@@ -178,6 +199,50 @@ export const api = {
       case 'audit':
         return { view, value: await request('audit' + query, page(event, cursor), { signal }) }
     }
+  },
+  async membership(session: Session, item: Account, signal?: AbortSignal) {
+    if (session.operator.role !== 'administrator') throw new HttpError(403)
+    const value = await request('accounts/' + id.parse(item.id) + '/membership', membership, {
+      signal,
+    })
+    const current = await api.me(signal)
+    if (
+      current.csrf_token !== session.csrf_token ||
+      current.operator.id !== session.operator.id ||
+      current.operator.role !== 'administrator'
+    )
+      throw new HttpError(401)
+    if (value.plan !== item.plan) throw new HttpError(412)
+    return value
+  },
+  async changeMembership(
+    session: Session,
+    item: Account,
+    before: Membership,
+    decision: Decision,
+    reason: Reason,
+  ) {
+    if (session.operator.role !== 'administrator' || item.suspended) throw new HttpError(403)
+    if (item.plan !== before.plan) throw new HttpError(412)
+    if (
+      decision.plan === before.plan ||
+      (decision.command === 'grant') !== (before.plan === 'free')
+    )
+      throw new HttpError(400)
+    const result = await request('accounts/' + id.parse(item.id) + '/membership', membership, {
+      method: 'PUT',
+      csrf: session.csrf_token,
+      version: before.revision,
+      operation: crypto.randomUUID(),
+      body: { ...decision, reason, confirm: true },
+    })
+    if (
+      result.revision !== before.revision + 1 ||
+      result.plan !== decision.plan ||
+      result.ends_at !== decision.ends_at
+    )
+      throw new HttpError(502)
+    return result
   },
   changeAccount: (session: Session, item: Account, reason: Reason) =>
     request('accounts/' + id.parse(item.id) + '/state', z.undefined(), {

@@ -27,16 +27,20 @@ Use `npm run dev` for local editing. The [Vite proxy](vite.config.ts) accepts on
 
 ## Operating the console
 
-| Role            | Access                                                               |
-| --------------- | -------------------------------------------------------------------- |
-| Observer        | Account totals, terminal and Relay control state, Agent availability |
-| Account support | Overview, masked account records, suspension and restoration         |
-| Auditor         | Overview and audit history                                           |
-| Administrator   | All views and changes to other operators' access                     |
+| Role            | Access                                                                 |
+| --------------- | ---------------------------------------------------------------------- |
+| Observer        | Account totals, terminal and Relay control state, Agent availability   |
+| Account support | Overview, masked account records, suspension and restoration           |
+| Auditor         | Overview and audit history                                             |
+| Administrator   | All views, personal memberships and changes to other operators' access |
 
-**Suspending a user ends their logins and terminal access, and permanently retires all existing Agent installations.** Restoring access preserves saved hosts. The user must sign in again and enroll fresh Agent installations. Changing an operator's access ends that operator's sessions. Each edit needs a reason and confirmation. Refresh before retrying an interrupted edit.
+To manage [personal access](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/membership.md), choose the plan in an active account's row. Verify the masked account and current UTC dates. Select Pro or Ultra and an end time within one calendar year, or end an existing paid term by choosing Free. Replacing a plan takes effect immediately and discards the unused term. Select a reason and confirm the decision. These actions involve no payment or automatic renewal.
 
-The console does not display SSH credentials, host details or terminal contents. Server enforces roles, versions and atomic audit writes. This is a local integration build. Multi-factor authentication, external audit retention, subscriptions, orders, support requests, traffic accounting and node maintenance remain planned. The future drain workflow will wait for the active session count to reach zero before retiring a node.
+Each decision uses the current membership revision and its own idempotency key. The console never automatically repeats a write. If a change fails or another tab has updated the membership, review the refreshed account and audit history before making another decision.
+
+**Suspending a user ends their logins, terminal sessions and file transfers, and permanently retires all existing Agent installations.** Restoring access preserves saved hosts. The user must sign in again and enroll fresh Agent installations. Changing an operator's access ends that operator's sessions. Each edit needs a reason and confirmation. Refresh before retrying an interrupted edit.
+
+The console does not display SSH credentials, host details or terminal contents. Server enforces roles, versions and atomic audit writes. This is a local integration build. Multi-factor authentication, external audit retention, payment processing, orders, support requests, traffic accounting and node maintenance remain planned. The future drain workflow will wait for the active session count to reach zero before retiring a node.
 
 ## Verification
 
@@ -49,7 +53,7 @@ DN7_SERVER_BIN=/absolute/path/to/dn7-server npm run e2e
 DN7_SERVER_BIN=/absolute/path/to/dn7-server DN7_BROWSER=firefox npm run e2e
 ```
 
-[Browser tests](tests/operator.spec.mjs) create a disposable Server database, operator accounts, a user and an isolated HTTPS listener. They exercise both languages, role changes, ordinary login after suspension and restoration, audit records, narrow layouts and accessibility. [CI](.github/workflows/ci.yml) builds an exact Server revision.
+[Browser tests](tests/operator.spec.mjs) create a disposable Server database, operator accounts, a user and an isolated HTTPS listener. They exercise both languages, role changes, ordinary login after suspension and restoration, membership grants, replacements, expiration settings, concurrent edits, audit records, narrow layouts and accessibility. [CI](.github/workflows/ci.yml) builds an exact Server revision.
 
 ## Related projects
 

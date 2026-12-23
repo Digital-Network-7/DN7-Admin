@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { AlertTriangle, ShieldCheck } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { AlertTriangle, ShieldCheck, Pencil } from 'lucide-react'
 import {
   api,
   roles,
-  reasons,
   type Account,
   type Operator,
   type Session,
@@ -12,8 +11,13 @@ import {
   type Reason,
 } from './api'
 import { type Text, roleName, reasonName, eventName, outcome, dateTime } from './text'
+import { MembershipDialog } from './membership'
+import { ReasonField, useSubmission, useModal, type DecisionProps } from './decision'
 
-export type Target = { kind: 'account'; record: Account } | { kind: 'operator'; record: Operator }
+export type Target =
+  | { kind: 'account'; record: Account }
+  | { kind: 'operator'; record: Operator }
+  | { kind: 'membership'; record: Account }
 
 function Identifier({ value, t }: { value: string | null; t: Text }) {
   if (value === null) return <span>{t('System', '系统')}</span>
@@ -64,7 +68,22 @@ export function Records({
                   <strong>{item.masked_email}</strong>
                   <Identifier t={t} value={item.id} />
                 </td>
-                <td className="plan">{item.plan}</td>
+                <td className="plan">
+                  {session.operator.role === 'administrator' && !item.suspended ? (
+                    <button
+                      className="edit-membership"
+                      title={t('Edit membership', '修改会员')}
+                      aria-label={
+                        statusLabel(t, item.plan) + ' · ' + t('Edit membership', '修改会员')
+                      }
+                      onClick={() => edit({ kind: 'membership', record: item })}
+                    >
+                      {statusLabel(t, item.plan)} <Pencil aria-hidden="true" size={14} />
+                    </button>
+                  ) : (
+                    statusLabel(t, item.plan)
+                  )}
+                </td>
                 <td>
                   <span className={'badge ' + (item.suspended ? 'warning' : 'positive')}>
                     {item.suspended ? t('Suspended', '已暂停') : t('Active', '启用')}
@@ -171,22 +190,20 @@ export function Records({
   )
 }
 
-export function Change({
+export function Change({ target, ...options }: DecisionProps & { target: Target }) {
+  if (target.kind === 'membership') return <MembershipDialog account={target.record} {...options} />
+  return <AccessChange target={target} {...options} />
+}
+
+function AccessChange({
   target,
   session,
   t,
   cancel,
   finish,
-}: {
-  target: Target
-  session: Session
-  t: Text
-  cancel: () => void
-  finish: (error?: unknown) => void
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const pending = useRef(false)
-  const [saving, setSaving] = useState(false)
+}: DecisionProps & { target: Exclude<Target, { kind: 'membership' }> }) {
+  const dialog = useModal()
+  const { saving, perform } = useSubmission(finish)
   const [role, setRole] = useState<Role>(
     target.kind === 'operator' ? target.record.role : 'observer',
   )
@@ -213,26 +230,17 @@ export function Change({
             '用户需要重新登录并配对新的 Agent 安装。旧凭据保持失效。',
           )
         : t(
-            'All user sessions and terminals will close. Every Agent installation will be revoked and require fresh provisioning. Saved hosts remain available after restoration.',
-            '将结束该用户的登录和终端连接，撤销其全部 Agent 安装。恢复后须重新预配 Agent，已保存的主机仍会保留。',
+            'All sessions, terminals and file transfers will stop. Every Agent installation will be revoked and require fresh provisioning. Saved hosts remain available after restoration.',
+            '将结束该用户的登录、终端连接和文件传输，撤销其全部 Agent 安装。恢复后须重新预配 Agent，已保存的主机仍会保留。',
           )
-  useEffect(() => {
-    const modal = dialog.current!
-    modal.showModal()
-    return () => modal.close()
-  }, [])
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!reason || !modified || pending.current) return
-    pending.current = true
-    setSaving(true)
-    try {
-      if (target.kind === 'account') await api.changeAccount(session, target.record, reason)
-      else await api.changeOperator(session, target.record, role, enabled, reason)
-      finish()
-    } catch (error) {
-      finish(error)
-    }
+    if (!reason || !modified) return
+    void perform(() =>
+      target.kind === 'account'
+        ? api.changeAccount(session, target.record, reason)
+        : api.changeOperator(session, target.record, role, enabled, reason),
+    )
   }
   return (
     <dialog
@@ -283,22 +291,7 @@ export function Change({
             </label>
           </>
         )}
-        <label>
-          {t('Reason', '变更原因')}
-          <select
-            required
-            value={reason}
-            disabled={saving}
-            onChange={(e) => setReason(e.target.value as Reason)}
-          >
-            <option value="">{t('Select a reason', '请选择原因')}</option>
-            {reasons.map((r) => (
-              <option key={r} value={r}>
-                {reasonName(t, r)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ReasonField t={t} saving={saving} reason={reason} setReason={setReason} />
         <footer>
           <button type="button" className="line" disabled={saving} onClick={cancel}>
             {t('Cancel', '取消')}
