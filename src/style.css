@@ -684,15 +684,25 @@ footer {
   }
   nav {
     grid-column: 1/-1;
-    display: flex;
-    flex-wrap: wrap;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 4px;
+    padding-bottom: 8px;
   }
   nav button {
-    padding: 10px;
+    padding: 9px 4px;
+    min-height: 44px;
+    min-width: 0;
     gap: 7px;
-    min-height: 40px;
-    border-radius: 8px 8px 0 0;
+    justify-content: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  nav button svg {
+    flex-shrink: 0;
+  }
+  nav button:focus-visible {
+    outline-offset: -3px;
   }
   .content {
     padding: 24px;
@@ -721,15 +731,9 @@ footer {
     padding: 15px 16px 0;
     gap: 15px;
   }
-  nav {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
-    gap: 2px;
-  }
   nav button {
     flex-direction: column;
     gap: 6px;
-    justify-content: center;
     font-size: 12px;
     padding: 9px 3px;
   }
@@ -820,6 +824,20 @@ footer {
   }
   dialog {
     padding: 21px;
+  }
+}
+/* Keep the two-item roles in one row. For five destinations, six equal
+   tracks center the last pair without changing keyboard order. */
+@media (max-width: 519px) {
+  nav[data-items='5'] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  nav[data-items='5'] button {
+    grid-column: span 2;
+  }
+  nav[data-items='5'] button:nth-child(4) {
+    grid-column: 2 / span 2;
   }
 }
 @media (max-width: 440px), (max-height: 730px) {

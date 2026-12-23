@@ -27,12 +27,12 @@ Use `npm run dev` for local editing. The [Vite proxy](vite.config.ts) accepts on
 
 ## Operating the console
 
-| Role            | Access                                                                 |
-| --------------- | ---------------------------------------------------------------------- |
-| Observer        | Account totals, terminal and Relay control state, Agent availability   |
-| Account support | Overview, masked account records, suspension and restoration           |
-| Auditor         | Overview and audit history                                             |
-| Administrator   | All views, personal memberships and changes to other operators' access |
+| Role            | Access                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| Observer        | Account totals, terminal and Relay control state, Agent availability and read-only node budgets |
+| Account support | Overview, masked account records, suspension and restoration                                    |
+| Auditor         | Overview and audit history                                                                      |
+| Administrator   | All views, node admission, personal memberships and changes to other operators' access          |
 
 To manage [personal access](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/membership.md), choose the plan in an active account's row. Verify the masked account and current UTC dates. Select Pro or Ultra and an end time within one calendar year, or end an existing paid term by choosing Free. Replacing a plan takes effect immediately and discards the unused term. Select a reason and confirm the decision. These actions involve no payment or automatic renewal.
 
@@ -40,9 +40,22 @@ Each decision uses the current membership revision and its own idempotency key. 
 
 **Suspending a user ends their logins, terminal sessions and file transfers, and permanently retires all existing Agent installations.** Restoring access preserves saved hosts. The user must sign in again and enroll fresh Agent installations. Changing an operator's access ends that operator's sessions. Each edit needs a reason and confirmation. Refresh before retrying an interrupted edit.
 
-The console does not display SSH credentials, host details or terminal contents. Server enforces roles, versions and atomic audit writes. This is a local integration build. Multi-factor authentication, external audit retention, payment processing, orders, support requests, traffic accounting and node maintenance remain planned. The future drain workflow will wait for the active session count to reach zero before retiring a node.
+Server enforces roles, revisions and atomic audit writes. The console keeps SSH credentials, host details and terminal content out of operator views. This local integration build follows the system light or dark scheme. Multi-factor authentication, external audit retention, payments, orders and support workflows remain planned.
+
+## Review the node budget
+
+Open **Node budget** to check the last reported admission state and a provider snapshot. The estimate describes physical bytes billed to one Relay node. Personal usage measures a different quantity and cannot supply these counters. When Server has no budget configured, the console shows that it is off.
+
+1. Verify the Relay ID, provider billing interval and aggregate billing rate. Convert the provider’s timestamps to UTC, including milliseconds where available. Billing periods can cross calendar-month boundaries.
+2. Choose **Update snapshot**. Supply the confirmed byte total, a conservative upper bound for unreported traffic and outstanding commitments. Enter unsigned whole bytes with no separators. The observation must be later than the latest accepted observation and any lock or restart. Within one billing period, reported coverage and confirmed bytes cannot move backwards.
+3. Check the submitted values on the review screen. Available capacity at observation subtracts the reported and outstanding amounts and the safety reserve from the limit, floored at zero. It is a point-in-time estimate. Verify the provider figures before selecting a reason and confirming.
+4. After a lock, a qualifying new snapshot is required. Choose **Resume admission** separately when Server permits it. **Start draining** blocks new admissions. Existing traffic can stop before the displayed cutoff, and a later reading cannot extend the drain. **Lock node** may interrupt active terminals and file transfers.
+
+Only administrators can change the budget. Each decision uses the current version, a fresh idempotency key, a reason and explicit confirmation. The console checks the latest state after submitting. If the result is unclear, inspect the latest snapshot and audit records before acting again. Writes are never automatically repeated.
 
 ## Verification
+
+Build the matching Server with `cargo build --locked --bin dn7-server --example admin_budget`. The [budget suite](tests/budget.spec.mjs) starts an additional temporary role with no authorized SSH targets. Set `DN7_BUDGET_FIXTURE` if the example binary is outside the `examples` directory next to Server. It verifies operator permissions, conflicts, drain cutoffs, malformed responses and a dropped write response in both browsers. These checks cover the management plane only.
 
 ```sh
 npm run check

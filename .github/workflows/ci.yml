@@ -25,7 +25,7 @@ jobs:
       - run: npm run build
       - name: Build the reviewed Server revision
         env:
-          SERVER_COMMIT: '503b5f2bbb0435c06635a3cf8cf2c0e68fbb4d89b22e609e10d031e5a9059cb4'
+          SERVER_COMMIT: 'c28f93b3ed4eafa009d49ff7afd836efd4c34ce719746cf247e05bc4f897e2fc'
         run: |
           git init --quiet --object-format=sha256 "$RUNNER_TEMP/server"
           cd "$RUNNER_TEMP/server"
@@ -34,7 +34,7 @@ jobs:
           git merge-base --is-ancestor "$SERVER_COMMIT" refs/remotes/origin/main
           git checkout --quiet --detach "$SERVER_COMMIT"
           sh scripts/core.sh prepare
-          cargo build --locked
+          cargo build --locked --bin dn7-server --example admin_budget
           echo "DN7_SERVER_BIN=$PWD/target/debug/dn7-server" >> "$GITHUB_ENV"
       - run: npx playwright install --with-deps chromium firefox
       - run: npm run e2e

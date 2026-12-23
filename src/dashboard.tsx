@@ -51,6 +51,7 @@ export function Dashboard({
   const [ending, setEnding] = useState(false)
   const [exitError, setExitError] = useState(false)
   const { view, history } = nav
+  const routes = views(session.operator.role)
   const refresh = useCallback(() => setNav((previous) => ({ ...previous })), [])
   useEffect(() => {
     const controller = new AbortController()
@@ -147,8 +148,8 @@ export function Dashboard({
     <div className="shell">
       <aside>
         <Brand />
-        <nav aria-label={t('Operations', '运维导航')}>
-          {views(session.operator.role).map((route) => {
+        <nav aria-label={t('Operations', '运维导航')} data-items={routes.length}>
+          {routes.map((route) => {
             const Icon = icons[route]
             return (
               <button
