@@ -21,6 +21,9 @@ function Identifier({ value, t }: { value: string | null; t: Text }) {
 }
 
 function statusLabel(t: Text, value: string) {
+  if (value === 'free') return 'Free'
+  if (value === 'pro') return 'Pro'
+  if (value === 'ultra') return 'Ultra'
   if (value === 'active') return t('Active', '启用')
   if (value === 'suspended') return t('Suspended', '已暂停')
   const [role, status] = value.split('.')

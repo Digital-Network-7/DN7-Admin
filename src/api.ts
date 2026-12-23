@@ -15,6 +15,10 @@ export const actions = [
   'overview',
   'accounts.list',
   'account.state',
+  'membership.read',
+  'membership.change',
+  'membership.replay',
+  'membership.expire',
   'operators.list',
   'operator.access',
   'audit.list',
@@ -43,7 +47,7 @@ const cursor = z.string().regex(/^[1-9]\d{0,18}$/)
 const access = z
   .string()
   .regex(
-    /^(?:active|suspended|(?:observer|support|auditor|administrator)(?:\.(?:active|disabled))?)$/,
+    /^(?:active|suspended|free|pro|ultra|(?:observer|support|auditor|administrator)(?:\.(?:active|disabled))?)$/,
   )
 const event = z.strictObject({
   sequence: cursor,
