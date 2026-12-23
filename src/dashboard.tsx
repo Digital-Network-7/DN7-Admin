@@ -1,0 +1,241 @@
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import {
+  Activity,
+  Users,
+  ShieldCheck,
+  ScrollText,
+  LogOut,
+  RefreshCw,
+  ArrowLeft,
+  ArrowRight,
+} from 'lucide-react'
+import { api, views, HttpError, type Session, type Snapshot, type View } from './api'
+import { type Text, roleName, title, errorLabel } from './text'
+import { Brand } from './brand'
+import { Summary } from './overview'
+import { Records, Change, type Target } from './records'
+
+const icons = { overview: Activity, accounts: Users, operators: ShieldCheck, audit: ScrollText }
+type Navigation = { view: View; history: (string | null)[] }
+const initial: Navigation = { view: 'overview', history: [null] }
+
+export function Dashboard({
+  session,
+  language,
+  t,
+  leave,
+  signedOut,
+}: {
+  session: Session
+  language: ReactNode
+  t: Text
+  leave: (error?: unknown) => void
+  signedOut: () => void
+}) {
+  const [nav, setNav] = useState(initial)
+  const [data, setData] = useState<Snapshot>()
+  const [error, setError] = useState<unknown>()
+  const [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState(false)
+  const [target, setTarget] = useState<Target>()
+  const [ending, setEnding] = useState(false)
+  const [exitError, setExitError] = useState(false)
+  const { view, history } = nav
+  const refresh = useCallback(() => setNav((previous) => ({ ...previous })), [])
+  useEffect(() => {
+    const controller = new AbortController()
+    const signal = controller.signal
+    let timer: number | undefined
+    setBusy(true)
+    setData(undefined)
+    async function load() {
+      try {
+        const snapshot = await api.load(view, history.at(-1) ?? null, signal)
+        // A different sign-in may have replaced the cookie in another tab.
+        const current = await api.me(signal)
+        if (signal.aborted) return
+        if (
+          current.csrf_token !== session.csrf_token ||
+          current.operator.id !== session.operator.id
+        ) {
+          leave()
+          return
+        }
+        setData(snapshot)
+        timer = window.setTimeout(
+          () => leave(new HttpError(401)),
+          Math.max(0, Math.min(900_000, session.expires_at * 1000 - Date.now())),
+        )
+      } catch (error) {
+        if (signal.aborted) return
+        if (error instanceof HttpError && error.status === 401) leave(error)
+        else setError(error)
+      } finally {
+        if (!signal.aborted) setBusy(false)
+      }
+    }
+    void load()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [nav, view, history, session, leave])
+  useEffect(() => {
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) leave()
+    }
+    window.addEventListener('pageshow', restore)
+    return () => window.removeEventListener('pageshow', restore)
+  }, [leave])
+  function navigate(next: Navigation) {
+    setNotice(false)
+    setError(undefined)
+    setData(undefined)
+    setNav(next)
+  }
+  function finish(err?: unknown) {
+    setTarget(undefined)
+    if (err instanceof HttpError && err.status === 401) {
+      leave(err)
+      return
+    }
+    setNotice(!err)
+    setError(err)
+    refresh()
+  }
+  async function logout() {
+    setEnding(true)
+    setExitError(false)
+    try {
+      await api.logout(session)
+      signedOut()
+      leave()
+    } catch (err) {
+      if (err instanceof HttpError && err.status === 401) leave()
+      else setExitError(true)
+    }
+  }
+  if (ending)
+    return (
+      <main className="boot">
+        {exitError ? (
+          <>
+            <p role="alert">{t('Sign out could not be confirmed.', '未能确认退出。')}</p>
+            <button className="line" onClick={() => void logout()}>
+              {t('Retry sign out', '重新退出')}
+            </button>
+          </>
+        ) : (
+          <p role="status">{t('Signing out…', '正在退出…')}</p>
+        )}
+      </main>
+    )
+  const next = data?.view !== 'overview' ? data?.value.next_cursor : null
+  return (
+    <div className="shell">
+      <aside>
+        <Brand />
+        <nav aria-label={t('Operations', '运维导航')}>
+          {views(session.operator.role).map((route) => {
+            const Icon = icons[route]
+            return (
+              <button
+                type="button"
+                key={route}
+                aria-current={view === route ? 'page' : undefined}
+                onClick={() => navigate({ view: route, history: [null] })}
+              >
+                <Icon size={18} />
+                {title(t, route)}
+              </button>
+            )
+          })}
+        </nav>
+        <div className="profile">
+          <div>
+            <span className="avatar">{session.operator.username[0]!.toUpperCase()}</span>
+            <div>
+              <strong>{session.operator.username}</strong>
+              <small>{roleName(t, session.operator.role)}</small>
+            </div>
+          </div>
+          <button type="button" className="quiet" onClick={() => void logout()}>
+            <LogOut size={16} />
+            {t('Sign out', '退出登录')}
+          </button>
+        </div>
+      </aside>
+      <main className="content">
+        <header>
+          <h1>{title(t, view)}</h1>
+          <div>
+            {language}
+            <button
+              className="line"
+              type="button"
+              disabled={busy}
+              onClick={() => navigate({ ...nav })}
+            >
+              <RefreshCw size={15} />
+              {t('Refresh', '刷新')}
+            </button>
+          </div>
+        </header>
+        {error !== undefined && <p role="alert">{errorLabel(t, error)}</p>}
+        {notice && (
+          <p role="status" className="notice">
+            {t('Change saved.', '变更已保存。')}
+          </p>
+        )}
+        {busy && (
+          <p role="status" className="loading">
+            {t('Loading…', '正在加载…')}
+          </p>
+        )}
+        {data &&
+          data.view === view &&
+          (data.view === 'overview' ? (
+            <Summary t={t} data={data.value} />
+          ) : (
+            <>
+              <Records t={t} snapshot={data} edit={setTarget} session={session} />
+              <div className="pager">
+                <button
+                  type="button"
+                  className="line"
+                  disabled={history.length === 1}
+                  onClick={() => navigate({ view, history: history.slice(0, -1) })}
+                >
+                  <ArrowLeft size={15} />
+                  {t('Previous', '上一页')}
+                </button>
+                <span>
+                  {t('Page', '页码')} {history.length}
+                </span>
+                <button
+                  type="button"
+                  className="line"
+                  disabled={!next}
+                  onClick={() => {
+                    if (next) navigate({ view, history: [...history, next] })
+                  }}
+                >
+                  {t('Next', '下一页')}
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            </>
+          ))}
+      </main>
+      {target && (
+        <Change
+          target={target}
+          session={session}
+          t={t}
+          cancel={() => setTarget(undefined)}
+          finish={finish}
+        />
+      )}
+    </div>
+  )
+}

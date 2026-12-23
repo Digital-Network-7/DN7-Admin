@@ -1,0 +1,41 @@
+name: Admin CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - name: Build the reviewed Server revision
+        env:
+          SERVER_COMMIT: '33e175b09b65826091195b09138fe435dad42f77e3cd1286fac2b6071fe7a536'
+        run: |
+          git init --quiet --object-format=sha256 "$RUNNER_TEMP/server"
+          cd "$RUNNER_TEMP/server"
+          git remote add origin https://github.com/Digital-Network-7/DN7-Server.git
+          git fetch --quiet --no-tags origin refs/heads/main:refs/remotes/origin/main
+          git merge-base --is-ancestor "$SERVER_COMMIT" refs/remotes/origin/main
+          git checkout --quiet --detach "$SERVER_COMMIT"
+          sh scripts/core.sh prepare
+          cargo build --locked
+          echo "DN7_SERVER_BIN=$PWD/target/debug/dn7-server" >> "$GITHUB_ENV"
+      - run: npx playwright install --with-deps chromium firefox
+      - run: npm run e2e
+      - run: DN7_BROWSER=firefox npm run e2e

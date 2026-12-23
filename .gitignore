@@ -10,3 +10,18 @@ Thumbs.db
 .env.*
 !.env.example
 !.env.*.example
+
+# Generated build and browser artifacts
+/node_modules/
+/dist/
+/test-results/
+/playwright-report/
+/coverage/
+*.tsbuildinfo
+
+# Local operator configuration
+/.local/
+*.der
+*.key
+*.pem
+admin.json
