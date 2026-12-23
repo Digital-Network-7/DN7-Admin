@@ -39,11 +39,13 @@ export function useSubmission(finish: DecisionProps['finish']) {
 
 export function ReasonField({
   t,
+  budget = false,
   saving,
   reason,
   setReason,
 }: {
   t: Text
+  budget?: boolean
   saving: boolean
   reason: Reason | ''
   setReason: (value: Reason | '') => void
@@ -60,7 +62,7 @@ export function ReasonField({
         <option value="">{t('Select a reason', '请选择原因')}</option>
         {reasons.map((r) => (
           <option key={r} value={r}>
-            {reasonName(t, r)}
+            {reasonName(t, r, budget)}
           </option>
         ))}
       </select>

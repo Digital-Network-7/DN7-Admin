@@ -1,4 +1,15 @@
 import { z } from 'zod'
+import {
+  activeBudget,
+  states,
+  budgetSchema,
+  decision as budgetDecision,
+  canApply,
+  checkSample,
+  type Budget,
+  type ActiveBudget,
+  type BudgetChange,
+} from './budget/model'
 
 const id = z.uuidv4().regex(/^[0-9a-f-]{36}$/)
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)
@@ -22,6 +33,12 @@ export const actions = [
   'operators.list',
   'operator.access',
   'audit.list',
+  'budget.read',
+  'budget.snapshot',
+  'budget.resume',
+  'budget.drain',
+  'budget.stop',
+  'budget.replay',
   'me',
 ] as const
 const operator = z.strictObject({
@@ -68,17 +85,24 @@ const access = z
   .regex(
     /^(?:active|suspended|free|pro|ultra|(?:observer|support|auditor|administrator)(?:\.(?:active|disabled))?)$/,
   )
-const event = z.strictObject({
-  sequence: cursor,
-  occurred_at: count,
-  actor_id: id.nullable(),
-  action: z.enum(actions),
-  outcome: z.enum(['ok', 'denied', 'conflict', 'invalid']),
-  subject_id: id.nullable(),
-  reason: z.enum(reasons).nullable(),
-  previous: access.nullable(),
-  current: access.nullable(),
-})
+const event = z
+  .strictObject({
+    sequence: cursor,
+    occurred_at: count,
+    actor_id: id.nullable(),
+    action: z.enum(actions),
+    outcome: z.enum(['ok', 'denied', 'conflict', 'invalid']),
+    subject_id: id.nullable(),
+    reason: z.enum(reasons).nullable(),
+    previous: z.union([access, z.enum(states)]).nullable(),
+    current: z.union([access, z.enum(states)]).nullable(),
+  })
+  .refine((record) => {
+    const expected = record.action.startsWith('budget.') ? z.enum(states) : access
+    return [record.previous, record.current].every(
+      (value) => value === null || expected.safeParse(value).success,
+    )
+  })
 const overview = z.strictObject({
   updated_at: count,
   accounts: z.strictObject({ active: count, suspended: count }),
@@ -100,9 +124,10 @@ export type Session = z.infer<typeof authenticated>
 export type Event = z.infer<typeof event>
 export type Overview = z.infer<typeof overview>
 export type Page<T> = { items: T[]; next_cursor: string | null }
-export type View = 'overview' | 'accounts' | 'operators' | 'audit'
+export type View = 'overview' | 'budget' | 'accounts' | 'operators' | 'audit'
 export type Snapshot =
   | { view: 'overview'; value: Overview }
+  | { view: 'budget'; value: Budget }
   | { view: 'accounts'; value: Page<Account> }
   | { view: 'operators'; value: Page<Operator> }
   | { view: 'audit'; value: Page<Event> }
@@ -110,13 +135,13 @@ export type Snapshot =
 export function views(role: Role): View[] {
   switch (role) {
     case 'observer':
-      return ['overview']
+      return ['overview', 'budget']
     case 'support':
       return ['overview', 'accounts']
     case 'auditor':
       return ['overview', 'audit']
     case 'administrator':
-      return ['overview', 'accounts', 'operators', 'audit']
+      return ['overview', 'budget', 'accounts', 'operators', 'audit']
   }
 }
 
@@ -190,6 +215,9 @@ export const api = {
           ? '?before=' + cursor.parse(after)
           : '?after=' + id.parse(after)
     switch (view) {
+      case 'budget':
+        if (after !== null) throw new HttpError(400)
+        return { view, value: await request('node-budget', budgetSchema, { signal }) }
       case 'overview':
         return { view, value: await request('overview', overview, { signal }) }
       case 'accounts':
@@ -199,6 +227,34 @@ export const api = {
       case 'audit':
         return { view, value: await request('audit' + query, page(event, cursor), { signal }) }
     }
+  },
+  async changeBudget(
+    session: Session,
+    before: ActiveBudget,
+    proposal: BudgetChange,
+    reason: Reason,
+  ) {
+    if (session.operator.role !== 'administrator') throw new HttpError(403)
+    const change = budgetDecision.safeParse(proposal)
+    if (!activeBudget.safeParse(before).success || !change.success || !reasons.includes(reason))
+      throw new HttpError(400)
+    const now = Date.now()
+    if ('snapshot' in change.data) {
+      if (checkSample(before, change.data.snapshot, now)) throw new HttpError(400)
+    } else if (!canApply(before, change.data.mode, now)) throw new HttpError(412)
+    const path = 'snapshot' in change.data ? 'snapshot' : 'mode'
+    const result = await request('node-budget/' + path, activeBudget, {
+      method: 'PUT',
+      csrf: session.csrf_token,
+      version: before.version,
+      operation: crypto.randomUUID(),
+      body: { ...change.data, reason, confirm: true },
+    })
+    // A replay can describe a newer lock. Never infer the resulting mode
+    // from the requested operation or assume the revision rose by one.
+    if (result.relay_id !== before.relay_id || result.version <= before.version)
+      throw new HttpError(502)
+    return result
   },
   async membership(session: Session, item: Account, signal?: AbortSignal) {
     if (session.operator.role !== 'administrator') throw new HttpError(403)

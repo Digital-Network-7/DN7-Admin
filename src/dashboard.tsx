@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import {
   Activity,
+  Gauge,
   Users,
   ShieldCheck,
   ScrollText,
@@ -15,7 +16,16 @@ import { Brand } from './brand'
 import { Summary } from './overview'
 import { Records, Change, type Target } from './records'
 
-const icons = { overview: Activity, accounts: Users, operators: ShieldCheck, audit: ScrollText }
+import { NodeBudget } from './budget/NodeBudget'
+import { budgetError } from './budget/labels'
+
+const icons = {
+  overview: Activity,
+  budget: Gauge,
+  accounts: Users,
+  operators: ShieldCheck,
+  audit: ScrollText,
+}
 type Navigation = { view: View; history: (string | null)[] }
 const initial: Navigation = { view: 'overview', history: [null] }
 
@@ -56,7 +66,9 @@ export function Dashboard({
         if (signal.aborted) return
         if (
           current.csrf_token !== session.csrf_token ||
-          current.operator.id !== session.operator.id
+          current.operator.id !== session.operator.id ||
+          current.operator.role !== session.operator.role ||
+          current.operator.version !== session.operator.version
         ) {
           leave()
           return
@@ -130,7 +142,7 @@ export function Dashboard({
         )}
       </main>
     )
-  const next = data?.view !== 'overview' ? data?.value.next_cursor : null
+  const next = data && 'next_cursor' in data.value ? data.value.next_cursor : null
   return (
     <div className="shell">
       <aside>
@@ -181,10 +193,21 @@ export function Dashboard({
             </button>
           </div>
         </header>
-        {error !== undefined && <p role="alert">{errorLabel(t, error)}</p>}
+        {error !== undefined && (
+          <p role="alert">
+            {view === 'budget' && error instanceof HttpError
+              ? budgetError(t, error)
+              : errorLabel(t, error)}
+          </p>
+        )}
         {notice && (
           <p role="status" className="notice">
-            {t('Change saved.', '变更已保存。')}
+            {view === 'budget'
+              ? t(
+                  'Request accepted. Check the latest node state below.',
+                  '请求已受理。请核对下方最新节点状态。',
+                )
+              : t('Change saved.', '变更已保存。')}
           </p>
         )}
         {busy && (
@@ -196,6 +219,8 @@ export function Dashboard({
           data.view === view &&
           (data.view === 'overview' ? (
             <Summary t={t} data={data.value} />
+          ) : data.view === 'budget' ? (
+            <NodeBudget t={t} budget={data.value} session={session} finish={finish} />
           ) : (
             <>
               <Records t={t} snapshot={data} edit={setTarget} session={session} />

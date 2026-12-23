@@ -21,10 +21,10 @@ afterEach(() => vi.unstubAllGlobals())
 describe('operator scope', () => {
   it('does not advertise an action outside a role', () => {
     expect(roles.map(views)).toEqual([
-      ['overview'],
+      ['overview', 'budget'],
       ['overview', 'accounts'],
       ['overview', 'audit'],
-      ['overview', 'accounts', 'operators', 'audit'],
+      ['overview', 'budget', 'accounts', 'operators', 'audit'],
     ])
   })
   it('preserves the operator origin and sends an exact precondition', async () => {

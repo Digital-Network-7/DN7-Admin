@@ -8,6 +8,7 @@ export const chinese: Text = (_, zh) => zh
 export const title = (t: Text, view: View) =>
   ({
     overview: t('Overview', '概览'),
+    budget: t('Node budget', '节点额度'),
     accounts: t('Accounts', '用户账户'),
     operators: t('Operators', '管理员'),
     audit: t('Audit log', '审计日志'),
@@ -21,9 +22,9 @@ export const roleName = (t: Text, role: Role) =>
     auditor: t('Auditor', '审计员'),
   })[role]
 
-export const reasonName = (t: Text, reason: Reason) =>
+export const reasonName = (t: Text, reason: Reason, budget = false) =>
   ({
-    review: t('Access review', '权限复核'),
+    review: budget ? t('Operational review', '运营复核') : t('Access review', '权限复核'),
     security: t('Security response', '安全处置'),
     request: t('Verified request', '已核实的申请'),
   })[reason]
@@ -43,6 +44,12 @@ export const eventName = (t: Text, action: Event['action']) =>
     'operators.list': t('Read operators', '查看管理员'),
     'operator.access': t('Change access', '变更管理员权限'),
     'audit.list': t('Read audit log', '查看审计日志'),
+    'budget.read': t('Review node budget', '查看节点额度'),
+    'budget.snapshot': t('Update provider snapshot', '更新供应商快照'),
+    'budget.resume': t('Resume admission', '恢复节点准入'),
+    'budget.drain': t('Drain node', '排空节点'),
+    'budget.stop': t('Stop node traffic', '锁停节点'),
+    'budget.replay': t('Node budget request replayed', '重放节点额度变更请求'),
     me: t('Read session', '查看登录状态'),
   })[action]
 

@@ -71,7 +71,6 @@ button {
   border-radius: 8px;
   min-height: 38px;
   padding: 8px 13px;
-  transition: background-color 0.13s ease;
 }
 button:disabled {
   opacity: 0.48;

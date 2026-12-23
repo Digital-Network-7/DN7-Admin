@@ -6,6 +6,7 @@ import { api, HttpError, type Session } from './api'
 import { chinese, english, errorLabel, type Text } from './text'
 import { Dashboard } from './dashboard'
 import './style.css'
+import './light.css'
 
 const changes = new BroadcastChannel('dn7-operator-session')
 type Auth =

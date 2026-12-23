@@ -11,6 +11,7 @@ import {
   type Reason,
 } from './api'
 import { type Text, roleName, reasonName, eventName, outcome, dateTime } from './text'
+import { stateName } from './budget/labels'
 import { MembershipDialog } from './membership'
 import { ReasonField, useSubmission, useModal, type DecisionProps } from './decision'
 
@@ -25,6 +26,7 @@ function Identifier({ value, t }: { value: string | null; t: Text }) {
 }
 
 function statusLabel(t: Text, value: string) {
+  if (value === 'locked' || value === 'drain' || value === 'open') return stateName(t, value)
   if (value === 'free') return 'Free'
   if (value === 'pro') return 'Pro'
   if (value === 'ultra') return 'Ultra'
@@ -41,7 +43,7 @@ export function Records({
   session,
   edit,
 }: {
-  snapshot: Exclude<Snapshot, { view: 'overview' }>
+  snapshot: Exclude<Snapshot, { view: 'overview' | 'budget' }>
   t: Text
   session: Session
   edit: (item: Target) => void
@@ -171,7 +173,9 @@ export function Records({
                     {statusLabel(t, item.current)}
                   </small>
                 )}
-                {item.reason && <small>{reasonName(t, item.reason)}</small>}
+                {item.reason && (
+                  <small>{reasonName(t, item.reason, item.action.startsWith('budget.'))}</small>
+                )}
               </td>
               <td>
                 <Identifier value={item.actor_id} t={t} />

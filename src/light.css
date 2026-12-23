@@ -1,0 +1,77 @@
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f6f8fc;
+    --rail: #fff;
+    --surface: #fff;
+    --lift: #edf2fc;
+    --tint: #e7efff;
+    --border: #dbe1eb;
+    --edge: #7e8a9d;
+    --ink: #131f36;
+    --light: #374761;
+    --soft: #546581;
+    --accent: #214dbb;
+    --positive: #08714d;
+    --warn: #8b4c0a;
+  }
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline-color: #2050b4;
+  }
+  .login {
+    background: radial-gradient(ellipse at top, #dbe7ff 0, transparent 56%), var(--bg);
+  }
+  .login-mark {
+    background: #eef4ff;
+    border-color: #bfd0f3;
+  }
+  nav [aria-current],
+  nav [aria-current]:not(:disabled):hover {
+    color: var(--accent);
+  }
+  .avatar {
+    background: var(--tint);
+    color: var(--accent);
+  }
+  .badge {
+    background: var(--lift);
+    color: var(--light);
+  }
+  .badge.positive {
+    background: #e0f5ef;
+  }
+  .badge.warning {
+    background: #fff0dc;
+  }
+  th {
+    background: var(--bg);
+  }
+  tr:hover td {
+    background: #f3f6fc;
+  }
+  button.edit-membership {
+    background: #f3f7ff;
+    border-color: #a5bbed;
+  }
+  button.edit-membership:hover:not(:disabled) {
+    background: var(--tint);
+  }
+  [role='alert'] {
+    background: #fff1f2;
+    border-color: #edb5bd;
+    color: #963042;
+  }
+  .notice {
+    background: #e3f7ef;
+    border-color: #a8e7d3;
+    color: var(--positive);
+  }
+  dialog {
+    box-shadow: 0 23px 78px #192d5330;
+  }
+  dialog::backdrop {
+    background: #1e2d489e;
+  }
+}
