@@ -85,6 +85,29 @@ describe('operator scope', () => {
       '/admin/v1/audit?before=92',
     ])
   })
+  it('bounds audit timestamps to the UTC years supported by the console', async () => {
+    const event = {
+      action: 'login',
+      sequence: '1',
+      actor_id: id,
+      subject_id: null,
+      outcome: 'ok',
+      reason: null,
+      previous: null,
+      current: null,
+    }
+    const report = (occurred_at: number) =>
+      Response.json({ items: [{ ...event, occurred_at }], next_cursor: null })
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(report(253402300799))
+        .mockResolvedValueOnce(report(253402300800)),
+    )
+    await expect(api.load('audit', null)).resolves.toMatchObject({ view: 'audit' })
+    await expect(api.load('audit', null)).rejects.toMatchObject({ status: 502 })
+  })
 })
 
 describe('personal membership authority', () => {
@@ -210,6 +233,7 @@ describe('operator service overview', () => {
   })
   it.each([
     { agents: legacy.agents },
+    { updated_at: 253402300800 },
     { file_relay: undefined },
     { file_relay: { connected: true, configured: false } },
     { file_relay: { ...report.file_relay, address: 'private' } },

@@ -1,6 +1,7 @@
 import { Activity, Network, Server, Users, Monitor, UserRoundX, TerminalSquare } from 'lucide-react'
 import type { Overview } from './api'
-import { type Text, dateTime } from './text'
+import type { Text } from './text'
+import { utcLabel } from './utc'
 
 export function Summary({ data, t }: { data: Overview; t: Text }) {
   const { accounts, relay, agents } = data
@@ -32,7 +33,7 @@ export function Summary({ data, t }: { data: Overview; t: Text }) {
     <>
       <div className="stamp">
         <Activity size={15} />
-        {t('Last checked', '最近检查')} {dateTime(t, data.updated_at)}
+        {t('Last checked', '最近检查')} {utcLabel(data.updated_at)}
       </div>
       <div className="metrics">
         {cards.map(({ icon: Icon, label, value }) => (

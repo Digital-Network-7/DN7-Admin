@@ -88,7 +88,7 @@ const access = z
 const event = z
   .strictObject({
     sequence: cursor,
-    occurred_at: count,
+    occurred_at: timestamp,
     actor_id: id.nullable(),
     action: z.enum(actions),
     outcome: z.enum(['ok', 'denied', 'conflict', 'invalid']),
@@ -153,7 +153,7 @@ export type PlacementOverview = z.infer<typeof placements>
 
 const relayStatus = z.strictObject({ configured: z.boolean(), connected: z.boolean() })
 const legacyOverview = z.strictObject({
-  updated_at: count,
+  updated_at: timestamp,
   accounts: z.strictObject({ active: count, suspended: count }),
   relay: relayStatus.extend({
     ready: count,

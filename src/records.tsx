@@ -10,7 +10,8 @@ import {
   type Role,
   type Reason,
 } from './api'
-import { type Text, roleName, reasonName, eventName, outcome, dateTime } from './text'
+import { type Text, roleName, reasonName, eventName, outcome } from './text'
+import { utcLabel } from './utc'
 import { stateName } from './budget/labels'
 import { MembershipDialog } from './membership'
 import { ReasonField, useSubmission, useModal, type DecisionProps } from './decision'
@@ -161,7 +162,7 @@ export function Records({
             <tr key={item.sequence}>
               <td>
                 <time dateTime={new Date(item.occurred_at * 1000).toISOString()}>
-                  {dateTime(t, item.occurred_at)}
+                  {utcLabel(item.occurred_at)}
                 </time>
                 <small>#{item.sequence}</small>
               </td>

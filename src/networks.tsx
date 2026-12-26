@@ -1,6 +1,7 @@
 import { Activity, Globe, MapPin, RadioTower } from 'lucide-react'
 import { type NetworkOverview } from './api'
-import { type Text, dateTime } from './text'
+import type { Text } from './text'
+import { utcLabel } from './utc'
 
 export function Networks({ data, t }: { data: NetworkOverview; t: Text }) {
   const { mainland, overseas, deliveries } = data
@@ -14,7 +15,7 @@ export function Networks({ data, t }: { data: NetworkOverview; t: Text }) {
     <div className="network-report">
       <div className="stamp">
         <Activity size={15} />
-        {t('Last checked', '最近检查')} {dateTime(t, data.updated_at)}
+        {t('Last checked', '最近检查')} {utcLabel(data.updated_at)}
       </div>
       <p>
         {t(

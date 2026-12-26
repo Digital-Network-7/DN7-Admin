@@ -1,6 +1,7 @@
 import { Activity, ArrowRightLeft, RadioTower, Server } from 'lucide-react'
 import { type PlacementOverview } from './api'
-import { type Text, dateTime } from './text'
+import type { Text } from './text'
+import { utcLabel } from './utc'
 
 function Pair({ label, value }: { label: string; value: number }) {
   return (
@@ -33,7 +34,7 @@ export function Placements({ data, t }: { data: PlacementOverview; t: Text }) {
     <div className="network-report placement-report">
       <div className="stamp">
         <Activity size={15} />
-        {t('Last checked', '最近检查')} {dateTime(t, data.updated_at)}
+        {t('Last checked', '最近检查')} {utcLabel(data.updated_at)}
       </div>
       <p>
         {t(

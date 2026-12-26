@@ -93,14 +93,3 @@ export function errorLabel(t: Text, error: unknown, login = false) {
       )
   }
 }
-
-export function dateTime(t: Text, seconds: number) {
-  return new Intl.DateTimeFormat(t === chinese ? 'zh-CN' : 'en-GB', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  }).format(seconds * 1000)
-}

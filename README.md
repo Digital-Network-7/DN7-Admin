@@ -48,6 +48,8 @@ Each decision uses the current membership revision and its own idempotency key. 
 
 **Suspending a user ends their logins, terminal sessions and file transfers, and permanently retires all existing Agent installations.** Restoring access preserves saved hosts. The user must sign in again and enroll fresh Agent installations. Changing an operator's access ends that operator's sessions. Each edit needs a reason and confirmation. Refresh before retrying an interrupted edit.
 
+Audit entries, membership terms and last-checked times use `YYYY-MM-DD HH:mm:ss UTC` in both languages, regardless of browser time zone. The next standby switch remains explicitly labeled in Beijing time.
+
 Server enforces roles, revisions and atomic audit writes. The console keeps SSH credentials, host details and terminal content out of operator views. This local integration build follows the system light or dark scheme. Multi-factor authentication, external audit retention, payments, orders and support workflows remain planned.
 
 ## Review the node budget
