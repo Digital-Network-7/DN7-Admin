@@ -50,7 +50,7 @@ test('ordinary operator sessions, explicit state changes and role revocation', a
   const other = await browser.newContext({ ignoreHTTPSErrors: true, locale: 'en-US' })
   const staff = await other.newPage()
   await login(staff, 'staff', credentials.staff)
-  await navigation(staff, 3)
+  await navigation(staff, 4)
   await expect(staff.getByRole('button', { name: 'Node budget' })).toHaveCount(0)
   await expect(staff.getByRole('button', { name: 'Audit log' })).toHaveCount(0)
   await staff.getByRole('button', { name: 'Accounts', exact: true }).click()

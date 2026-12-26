@@ -21,10 +21,10 @@ afterEach(() => vi.unstubAllGlobals())
 describe('operator scope', () => {
   it('does not advertise an action outside a role', () => {
     expect(roles.map(views)).toEqual([
-      ['overview', 'networks', 'budget'],
-      ['overview', 'networks', 'accounts'],
-      ['overview', 'networks', 'audit'],
-      ['overview', 'networks', 'budget', 'accounts', 'operators', 'audit'],
+      ['overview', 'placements', 'networks', 'budget'],
+      ['overview', 'placements', 'networks', 'accounts'],
+      ['overview', 'placements', 'networks', 'audit'],
+      ['overview', 'placements', 'networks', 'budget', 'accounts', 'operators', 'audit'],
     ])
   })
   it('preserves the operator origin and sends an exact precondition', async () => {
@@ -203,5 +203,50 @@ describe('private network overview', () => {
   ])('rejects unsafe or inconsistent metrics (%j)', async (change) => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ...report, ...change })))
     await expect(api.load('networks', null)).rejects.toMatchObject({ status: 502 })
+  })
+})
+
+describe('private standby overview', () => {
+  const report = {
+    updated_at: 1950000000,
+    next_handover_at: 1950000300,
+    ready: 4,
+    nodes: { configured: 3, connected: 2 },
+    devices: {
+      unassigned: 2,
+      stable: 3,
+      scheduled: 1,
+      awaiting_confirmation: 0,
+      missing_replacement: 0,
+      expired: 1,
+    },
+  }
+  it('reads a bounded operator-only report without identifiers', async () => {
+    const request = vi.fn().mockResolvedValue(Response.json(report))
+    vi.stubGlobal('fetch', request)
+    expect(await api.load('placements', null)).toEqual({ view: 'placements', value: report })
+    expect(request).toHaveBeenCalledWith(
+      '/admin/v1/overview/placements',
+      expect.objectContaining({ credentials: 'same-origin', cache: 'no-store' }),
+    )
+    await expect(api.load('placements', id)).rejects.toMatchObject({ status: 400 })
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+  it.each([
+    { updated_at: 0 },
+    { next_handover_at: 1950000000 },
+    { next_handover_at: null },
+    { ready: 6 },
+    { ready: -1 },
+    { nodes: { configured: 1, connected: 2 } },
+    { nodes: { configured: 100, connected: 0 } },
+    { devices: { ...report.devices, scheduled: 0 } },
+    { devices: { ...report.devices, stable: Number.MAX_SAFE_INTEGER } },
+    { devices: { ...report.devices, device_id: id } },
+    { nodes: { ...report.nodes, address: 'hidden' } },
+    { owner_id: id },
+  ])('rejects stale or excessive summaries %j', async (change) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ...report, ...change })))
+    await expect(api.load('placements', null)).rejects.toMatchObject({ status: 502 })
   })
 })

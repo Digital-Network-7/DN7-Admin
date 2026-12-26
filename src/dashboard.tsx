@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import {
   Activity,
+  RadioTower,
   Network,
   Gauge,
   Users,
@@ -15,6 +16,7 @@ import { api, views, HttpError, type Session, type Snapshot, type View } from '.
 import { type Text, roleName, title, errorLabel } from './text'
 import { Brand } from './brand'
 import { Summary } from './overview'
+import { Placements } from './placements'
 import { Networks } from './networks'
 import { Records, Change, type Target } from './records'
 
@@ -23,6 +25,7 @@ import { budgetError } from './budget/labels'
 
 const icons = {
   overview: Activity,
+  placements: RadioTower,
   networks: Network,
   budget: Gauge,
   accounts: Users,
@@ -223,6 +226,8 @@ export function Dashboard({
           data.view === view &&
           (data.view === 'overview' ? (
             <Summary t={t} data={data.value} />
+          ) : data.view === 'placements' ? (
+            <Placements data={data.value} t={t} />
           ) : data.view === 'networks' ? (
             <Networks data={data.value} t={t} />
           ) : data.view === 'budget' ? (

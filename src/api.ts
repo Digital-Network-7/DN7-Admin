@@ -118,6 +118,39 @@ const networks = z.strictObject({
 })
 export type NetworkOverview = z.infer<typeof networks>
 
+const placements = z
+  .strictObject({
+    updated_at: timestamp.min(1),
+    next_handover_at: timestamp.min(1).nullable(),
+    ready: count,
+    nodes: z.strictObject({ configured: count.max(99), connected: count.max(99) }),
+    devices: z.strictObject({
+      unassigned: count,
+      stable: count,
+      scheduled: count,
+      awaiting_confirmation: count,
+      missing_replacement: count,
+      expired: count,
+    }),
+  })
+  .refine(({ updated_at, next_handover_at, ready, nodes, devices }) => {
+    const bound =
+      devices.stable +
+      devices.scheduled +
+      devices.awaiting_confirmation +
+      devices.missing_replacement +
+      devices.expired
+    return (
+      Number.isSafeInteger(bound + devices.unassigned) &&
+      ready <= bound &&
+      nodes.connected <= nodes.configured &&
+      (devices.scheduled === 0
+        ? next_handover_at === null
+        : next_handover_at !== null && next_handover_at > updated_at)
+    )
+  })
+export type PlacementOverview = z.infer<typeof placements>
+
 const overview = z.strictObject({
   updated_at: count,
   accounts: z.strictObject({ active: count, suspended: count }),
@@ -139,9 +172,11 @@ export type Session = z.infer<typeof authenticated>
 export type Event = z.infer<typeof event>
 export type Overview = z.infer<typeof overview>
 export type Page<T> = { items: T[]; next_cursor: string | null }
-export type View = 'overview' | 'networks' | 'budget' | 'accounts' | 'operators' | 'audit'
+export type View =
+  'overview' | 'placements' | 'networks' | 'budget' | 'accounts' | 'operators' | 'audit'
 export type Snapshot =
   | { view: 'overview'; value: Overview }
+  | { view: 'placements'; value: PlacementOverview }
   | { view: 'networks'; value: NetworkOverview }
   | { view: 'budget'; value: Budget }
   | { view: 'accounts'; value: Page<Account> }
@@ -151,13 +186,13 @@ export type Snapshot =
 export function views(role: Role): View[] {
   switch (role) {
     case 'observer':
-      return ['overview', 'networks', 'budget']
+      return ['overview', 'placements', 'networks', 'budget']
     case 'support':
-      return ['overview', 'networks', 'accounts']
+      return ['overview', 'placements', 'networks', 'accounts']
     case 'auditor':
-      return ['overview', 'networks', 'audit']
+      return ['overview', 'placements', 'networks', 'audit']
     case 'administrator':
-      return ['overview', 'networks', 'budget', 'accounts', 'operators', 'audit']
+      return ['overview', 'placements', 'networks', 'budget', 'accounts', 'operators', 'audit']
   }
 }
 
@@ -234,6 +269,9 @@ export const api = {
       case 'budget':
         if (after !== null) throw new HttpError(400)
         return { view, value: await request('node-budget', budgetSchema, { signal }) }
+      case 'placements':
+        if (after !== null) throw new HttpError(400)
+        return { view, value: await request('overview/placements', placements, { signal }) }
       case 'networks':
         if (after !== null) throw new HttpError(400)
         return { view, value: await request('overview/networks', networks, { signal }) }

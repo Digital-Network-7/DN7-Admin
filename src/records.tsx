@@ -43,7 +43,7 @@ export function Records({
   session,
   edit,
 }: {
-  snapshot: Exclude<Snapshot, { view: 'overview' | 'networks' | 'budget' }>
+  snapshot: Exclude<Snapshot, { view: 'overview' | 'placements' | 'networks' | 'budget' }>
   t: Text
   session: Session
   edit: (item: Target) => void

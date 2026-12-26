@@ -827,12 +827,37 @@ footer {
   }
 }
 /* Give operations a full touch target on compact screens. */
-@media (max-width: 660px) {
-  nav[data-items='6'] {
+@media (max-width: 850px) {
+  nav[data-items='7'] {
     grid-auto-flow: row;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  nav[data-items='7'] button {
+    grid-column: span 3;
+  }
+  nav[data-items='7'] button:nth-child(n + 5) {
+    grid-column: span 4;
   }
 }
+@media (max-width: 380px) {
+  nav[data-items='4'] {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  nav[data-items='7'] button {
+    grid-column: span 4;
+  }
+  nav[data-items='7'] button:nth-child(n + 4) {
+    grid-column: span 6;
+  }
+}
+.placement-report .panel-head {
+  flex-wrap: wrap;
+}
+.placement-report time {
+  font-variant-numeric: tabular-nums;
+}
+
 .network-report dl > div {
   flex-wrap: wrap;
   gap: 5px 12px;

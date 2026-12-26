@@ -71,9 +71,9 @@ test('observers can inspect physical limits without any controls in either color
   await expect(page.locator('.node-panels')).toContainText('800,000,000,000 B')
   await expect(page.locator('.node-panels')).toContainText('60,000,000 bps')
   await expect(page.locator('.node-actions')).toHaveCount(0)
-  await navigation(page, 3)
+  await navigation(page, 4)
   await button(page, '简体中文').click()
-  await navigation(page, 3)
+  await navigation(page, 4)
   await page.setViewportSize({ width: 320, height: 740 })
   await snapshot(page, 'node-observer-zh-mobile')
   for (const colorScheme of ['light', 'dark']) {
@@ -151,10 +151,10 @@ test('provider readings and decisions are independently reviewed, versioned and 
   await page.setViewportSize({ width: 320, height: 740 })
   await layout(page)
   await accessible(page)
-  await navigation(page, 6)
+  await navigation(page, 7)
   await snapshot(page, 'node-open-en-mobile')
   await button(page, '简体中文').click()
-  await navigation(page, 6)
+  await navigation(page, 7)
   await snapshot(page, 'node-open-zh-mobile')
   await button(page, 'English').click()
   await button(page, 'Start draining').click()
@@ -200,7 +200,7 @@ test('an auditor can open audit records but cannot navigate to the node controls
   page,
 }) => {
   await login(page, 'auditor', credentials.audit)
-  await navigation(page, 3)
+  await navigation(page, 4)
   await expect(button(page, 'Node budget')).toHaveCount(0)
   await button(page, 'Audit log').click()
   await expect(page.getByRole('table')).toBeVisible()

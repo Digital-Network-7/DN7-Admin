@@ -47,7 +47,14 @@ async function inspect(page, expected, width) {
   })
   expect(info, 'mobile navigation at ' + width).toEqual({
     cropped: [],
-    layout: expected === 6 && width <= 660 ? [3, 3] : [expected],
+    layout:
+      expected === 7 && width <= 850
+        ? width <= 380
+          ? [3, 2, 2]
+          : [4, 3]
+        : expected === 4 && width <= 380
+          ? [2, 2]
+          : [expected],
     centered: true,
   })
 }
@@ -56,7 +63,7 @@ export async function navigation(page, count) {
   const buttons = page.getByRole('navigation').getByRole('button')
   const original = page.viewportSize()
   await expect(buttons).toHaveCount(count)
-  for (const width of [850, 731, 661, 660, 631, 630, 520, 519, 430, 390, 360, 320, 300])
+  for (const width of [850, 731, 661, 660, 631, 630, 381, 380, 520, 519, 430, 390, 360, 320, 300])
     await inspect(page, count, width)
   await inspect(page, count, 320)
   await buttons.first().focus()
