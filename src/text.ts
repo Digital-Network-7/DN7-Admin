@@ -8,6 +8,7 @@ export const chinese: Text = (_, zh) => zh
 export const title = (t: Text, view: View) =>
   ({
     overview: t('Overview', '概览'),
+    networks: t('Networks', '私网'),
     budget: t('Node budget', '节点额度'),
     accounts: t('Accounts', '用户账户'),
     operators: t('Operators', '管理员'),

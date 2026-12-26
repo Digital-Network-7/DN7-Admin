@@ -34,6 +34,8 @@ Use `npm run dev` for local editing. The [Vite proxy](vite.config.ts) accepts on
 | Auditor         | Overview and audit history                                                                      |
 | Administrator   | All views, node admission, personal memberships and changes to other operators' access          |
 
+All operator roles have a read-only [Networks](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/networks.md) view. Counts distinguish plan eligibility, freezes by region or quota, account suspension and outstanding Relay updates. This view exposes no network names or device details. Forwarding is disabled.
+
 To manage [personal access](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/membership.md), choose the plan in an active account's row. Verify the masked account and current UTC dates. Select Pro or Ultra and an end time within one calendar year, or end an existing paid term by choosing Free. Replacing a plan takes effect immediately and discards the unused term. Select a reason and confirm the decision. These actions involve no payment or automatic renewal.
 
 Each decision uses the current membership revision and its own idempotency key. The console never automatically repeats a write. If a change fails or another tab has updated the membership, review the refreshed account and audit history before making another decision.

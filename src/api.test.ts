@@ -21,10 +21,10 @@ afterEach(() => vi.unstubAllGlobals())
 describe('operator scope', () => {
   it('does not advertise an action outside a role', () => {
     expect(roles.map(views)).toEqual([
-      ['overview', 'budget'],
-      ['overview', 'accounts'],
-      ['overview', 'audit'],
-      ['overview', 'budget', 'accounts', 'operators', 'audit'],
+      ['overview', 'networks', 'budget'],
+      ['overview', 'networks', 'accounts'],
+      ['overview', 'networks', 'audit'],
+      ['overview', 'networks', 'budget', 'accounts', 'operators', 'audit'],
     ])
   })
   it('preserves the operator origin and sends an exact precondition', async () => {
@@ -163,5 +163,45 @@ describe('personal membership authority', () => {
       api.changeMembership(session, account, before, decision, 'review'),
     ).rejects.toMatchObject({ status: 0 })
     expect(request).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('private network overview', () => {
+  const partition = { eligible: 1, frozen_limit: 0, frozen_region: 0, disabled: 0 }
+  const report = {
+    updated_at: 1950000000,
+    mainland: partition,
+    overseas: { ...partition, frozen_region: 3 },
+    deliveries: { acknowledged: 1, pending: 2, retrying: 3 },
+    forwarding: false,
+  }
+  it('uses the private read-only route and rejects cursors', async () => {
+    const call = vi.fn().mockResolvedValue(Response.json(report))
+    vi.stubGlobal('fetch', call)
+    await expect(api.load('networks', null)).resolves.toEqual({ view: 'networks', value: report })
+    expect(call).toHaveBeenCalledWith(
+      '/admin/v1/overview/networks',
+      expect.objectContaining({
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        redirect: 'error',
+      }),
+    )
+    await expect(api.load('networks', id)).rejects.toMatchObject({ status: 400 })
+    expect(call).toHaveBeenCalledTimes(1)
+  })
+  it.each([
+    { forwarding: true },
+    { mainland: { ...partition, frozen_region: 1 } },
+    { overseas: { ...partition, eligible: -1 } },
+    { deliveries: { ...report.deliveries, pending: 1.5 } },
+    { deliveries: { ...report.deliveries, acknowledged: 2 ** 55 } },
+    { updated_at: 0 },
+    { owner_id: id },
+    { overseas: { ...partition, members: [] } },
+  ])('rejects unsafe or inconsistent metrics (%j)', async (change) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ ...report, ...change })))
+    await expect(api.load('networks', null)).rejects.toMatchObject({ status: 502 })
   })
 })

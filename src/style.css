@@ -826,18 +826,41 @@ footer {
     padding: 21px;
   }
 }
-/* Keep the two-item roles in one row. For five destinations, six equal
-   tracks center the last pair without changing keyboard order. */
-@media (max-width: 519px) {
-  nav[data-items='5'] {
+/* Give operations a full touch target on compact screens. */
+@media (max-width: 660px) {
+  nav[data-items='6'] {
     grid-auto-flow: row;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  nav[data-items='5'] button {
-    grid-column: span 2;
-  }
-  nav[data-items='5'] button:nth-child(4) {
-    grid-column: 2 / span 2;
+}
+.network-report dl > div {
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+.network-report dd {
+  margin-left: auto;
+  overflow-wrap: anywhere;
+}
+.network-report p {
+  color: var(--light);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 18px;
+}
+.network-report p.network-footnote {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.network-report .panel-head h2 {
+  font-size: 16px;
+}
+.network-report .panel {
+  min-width: 0;
+}
+@media (max-width: 360px) {
+  .network-report .panel {
+    padding: 16px;
   }
 }
 @media (max-width: 440px), (max-height: 730px) {

@@ -11,7 +11,7 @@ import { once } from 'node:events'
 import { preview } from 'vite'
 import { generate } from '../scripts/certificate.mjs'
 
-export function operatorFixture({ budget = false } = {}) {
+export function operatorFixture({ budget = false, network = false } = {}) {
   const binary = resolve(process.env.DN7_SERVER_BIN ?? '../DN7-Server/target/debug/dn7-server')
   const credentials = {
     lead: randomUUID(),
@@ -108,7 +108,25 @@ export function operatorFixture({ budget = false } = {}) {
     process.env.DN7_ADMIN_TLS_DIR = tls
     process.env.DN7_ADMIN_UPSTREAM_PORT = upstream
     site = await preview({ logLevel: 'error' })
-    expect((await request('register')).status).toBe(201)
+    const registration = await request('register')
+    expect(registration.status).toBe(201)
+    if (network) {
+      const { csrf_token } = await registration.json()
+      const created = await fetch(publicOrigin + '/api/v1/networks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'http://localhost:5173',
+          Cookie: registration.headers.get('set-cookie').split(';', 1)[0],
+          'X-CSRF-Token': csrf_token,
+          'If-Match': '"1"',
+        },
+        body: JSON.stringify({ name: 'hidden label', region: 'mainland' }),
+        redirect: 'error',
+      })
+      expect(created.status).toBe(200)
+      await created.body.cancel()
+    }
   })
 
   test.afterAll(async () => {

@@ -103,6 +103,21 @@ const event = z
       (value) => value === null || expected.safeParse(value).success,
     )
   })
+const region = z.strictObject({
+  eligible: count,
+  frozen_limit: count,
+  frozen_region: count,
+  disabled: count,
+})
+const networks = z.strictObject({
+  updated_at: timestamp.min(1),
+  mainland: region.extend({ frozen_region: z.literal(0) }),
+  overseas: region,
+  deliveries: z.strictObject({ acknowledged: count, pending: count, retrying: count }),
+  forwarding: z.literal(false),
+})
+export type NetworkOverview = z.infer<typeof networks>
+
 const overview = z.strictObject({
   updated_at: count,
   accounts: z.strictObject({ active: count, suspended: count }),
@@ -124,9 +139,10 @@ export type Session = z.infer<typeof authenticated>
 export type Event = z.infer<typeof event>
 export type Overview = z.infer<typeof overview>
 export type Page<T> = { items: T[]; next_cursor: string | null }
-export type View = 'overview' | 'budget' | 'accounts' | 'operators' | 'audit'
+export type View = 'overview' | 'networks' | 'budget' | 'accounts' | 'operators' | 'audit'
 export type Snapshot =
   | { view: 'overview'; value: Overview }
+  | { view: 'networks'; value: NetworkOverview }
   | { view: 'budget'; value: Budget }
   | { view: 'accounts'; value: Page<Account> }
   | { view: 'operators'; value: Page<Operator> }
@@ -135,13 +151,13 @@ export type Snapshot =
 export function views(role: Role): View[] {
   switch (role) {
     case 'observer':
-      return ['overview', 'budget']
+      return ['overview', 'networks', 'budget']
     case 'support':
-      return ['overview', 'accounts']
+      return ['overview', 'networks', 'accounts']
     case 'auditor':
-      return ['overview', 'audit']
+      return ['overview', 'networks', 'audit']
     case 'administrator':
-      return ['overview', 'budget', 'accounts', 'operators', 'audit']
+      return ['overview', 'networks', 'budget', 'accounts', 'operators', 'audit']
   }
 }
 
@@ -218,6 +234,9 @@ export const api = {
       case 'budget':
         if (after !== null) throw new HttpError(400)
         return { view, value: await request('node-budget', budgetSchema, { signal }) }
+      case 'networks':
+        if (after !== null) throw new HttpError(400)
+        return { view, value: await request('overview/networks', networks, { signal }) }
       case 'overview':
         return { view, value: await request('overview', overview, { signal }) }
       case 'accounts':
