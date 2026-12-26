@@ -14,8 +14,8 @@ export const budgetError = (t: Text, error: HttpError) => {
     case 0:
     case 502:
       return t(
-        'The result is unconfirmed. Check the latest node state and audit log before another change.',
-        '结果尚未确认，请核对最新节点状态和审计日志后再操作。',
+        'The current node state is unconfirmed. Refresh to check the latest reading.',
+        '无法核实当前节点状态，请刷新并核对最新读数。',
       )
     default:
       return errorLabel(t, error)

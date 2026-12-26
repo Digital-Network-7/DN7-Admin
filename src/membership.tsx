@@ -43,7 +43,7 @@ export function MembershipDialog({
   const [until, setUntil] = useState('')
   const [reason, setReason] = useState<Reason | ''>('')
   const [confirmed, setConfirmed] = useState(false)
-  const failed = useEffectEvent((error: unknown) => finish(error))
+  const failed = useEffectEvent((error: unknown) => finish({ kind: 'review', error }))
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -87,7 +87,7 @@ export function MembershipDialog({
     if (!current || !confirmed || !reason || saving) return
     const instant = clock()
     if (current.ends_at !== null && current.ends_at <= instant) {
-      finish(new HttpError(412))
+      finish({ kind: 'review', error: new HttpError(412) })
       return
     }
     const final = decision(current, choice, until, instant)
@@ -222,7 +222,11 @@ export function MembershipDialog({
             {t('Cancel', '取消')}
           </button>
           {expired ? (
-            <button type="button" className="line" onClick={() => finish(new HttpError(412))}>
+            <button
+              type="button"
+              className="line"
+              onClick={() => finish({ kind: 'review', error: new HttpError(412) })}
+            >
               {t('Refresh', '刷新')}
             </button>
           ) : (

@@ -88,3 +88,21 @@ test('a detached membership response cannot discard another draft', async ({ pag
     release()
   }
 })
+
+test('a saved membership remains confirmed when the account list cannot reload', async ({
+  page,
+}) => {
+  const { release, writes } = await heldMembership(page)
+  await page.route(url() + '/admin/v1/accounts', (route) => route.abort('connectionfailed'), {
+    times: 1,
+  })
+  release()
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('Change saved.')
+  await expect(alert).toContainText('could not be refreshed')
+  await expect(page.getByText(/unconfirmed/i)).toHaveCount(0)
+  await expect(page.getByRole('table')).toHaveCount(0)
+  await button(page, 'Refresh').click()
+  await expect(page.getByRole('table')).toBeVisible()
+  expect(writes()).toBe(1)
+})

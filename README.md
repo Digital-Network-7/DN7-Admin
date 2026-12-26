@@ -55,7 +55,7 @@ Open **Node budget** to check the last reported admission state and a provider s
 3. Check the submitted values on the review screen. Available capacity at observation subtracts the reported and outstanding amounts and the safety reserve from the limit, floored at zero. It is a point-in-time estimate. Verify the provider figures before selecting a reason and confirming.
 4. The last lock reason describes the original event. Check the current snapshot separately. If it qualifies, the node remains locked until an administrator chooses **Resume admission**. Refresh an expired reading before acting. **Start draining** blocks new admissions. Existing traffic can stop before the displayed cutoff, and a later reading cannot extend the drain. **Lock node** may interrupt active terminals and file transfers.
 
-Only administrators can change the budget. Each decision uses the current version, a fresh idempotency key, a reason and explicit confirmation. The console checks the latest state after submitting. If the result is unclear, inspect the latest snapshot and audit records before acting again. Writes are never automatically repeated.
+Only administrators can change the budget. Each decision uses the current version, a fresh idempotency key, a reason and explicit confirmation. The console checks the latest state after submitting. A confirmed save remains accepted if this check fails. Use **Refresh** to read the current state. If Server rejected the decision, review the reason. If the write response is missing or invalid, verify the latest snapshot and audit records before acting again. Writes are never automatically repeated.
 
 ## Verification
 

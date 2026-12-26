@@ -152,6 +152,7 @@ test('provider readings and decisions are independently reviewed, versioned and 
   await snapshot(page, 'node-open')
   await confirm(stale, 'Lock node', 412)
   await expect(stale.getByRole('alert')).toContainText('record changed')
+  await expect(stale.getByRole('alert')).toContainText('Change rejected')
   await expect(mode(stale)).toHaveText('Open')
   await stale.close()
   await page.emulateMedia({ colorScheme: 'dark' })
@@ -257,6 +258,7 @@ test('a missing write response causes one state check and no automatic reissue',
   await button(dialog, '锁停节点').click()
   expect((await refreshed).status()).toBe(200)
   await expect(page.getByRole('alert')).toContainText('结果尚未确认')
+  await expect(page.getByText(/请求已受理/)).toHaveCount(0)
   await expect(mode(page)).toHaveText('已锁停')
   await expect(button(page, '恢复准入')).toBeDisabled()
   await expect(dialog).toHaveCount(0)
@@ -265,6 +267,34 @@ test('a missing write response causes one state check and no automatic reissue',
   await layout(page)
   await accessible(page)
   await snapshot(page, 'node-unconfirmed-zh-mobile')
+})
+
+test('an accepted decision survives a failed automatic status refresh', async ({ page }) => {
+  await login(page, 'lead', credentials.lead)
+  await button(page, 'Node budget').click()
+  await button(page, 'Lock node').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Reason').selectOption('security')
+  await dialog.getByRole('checkbox').check()
+  let writes = 0
+  await page.route(url() + control + '/mode', (route) => {
+    writes++
+    return route.continue()
+  })
+  await page.route(url() + control, (route) => route.abort('connectionfailed'), { times: 1 })
+  await button(dialog, 'Lock node').click()
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('Request accepted')
+  await expect(alert).toContainText('could not be refreshed')
+  await expect(page.getByText(/unconfirmed/i)).toHaveCount(0)
+  await expect(page.locator('.node-actions')).toHaveCount(0)
+  await button(page, '简体中文').click()
+  await expect(alert).toContainText('请求已受理')
+  await expect(page.getByText(/结果尚未确认/)).toHaveCount(0)
+  await button(page, '刷新').click()
+  await expect(mode(page)).toHaveText('已锁停')
+  await expect(alert).toHaveCount(0)
+  expect(writes).toBe(1)
 })
 
 test('an exhausted estimate remains locked and cannot be mistaken for an unused budget', async ({

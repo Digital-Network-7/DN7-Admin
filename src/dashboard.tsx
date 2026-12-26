@@ -19,6 +19,7 @@ import { Summary } from './overview'
 import { Placements } from './placements'
 import { Networks } from './networks'
 import { Records, Change, type Target } from './records'
+import type { DecisionResult } from './decision'
 
 import { NodeBudget } from './budget/NodeBudget'
 import { budgetError } from './budget/labels'
@@ -52,7 +53,7 @@ export function Dashboard({
   const [data, setData] = useState<Snapshot>()
   const [error, setError] = useState<unknown>()
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState(false)
+  const [decision, setDecision] = useState<DecisionResult>()
   const [target, setTarget] = useState<Target>()
   const [ending, setEnding] = useState(false)
   const [exitError, setExitError] = useState(false)
@@ -107,19 +108,19 @@ export function Dashboard({
     return () => window.removeEventListener('pageshow', restore)
   }, [leave])
   function navigate(next: Navigation) {
-    setNotice(false)
+    setDecision(undefined)
     setError(undefined)
     setData(undefined)
     setNav(next)
   }
-  function finish(err?: unknown) {
+  function finish(result: DecisionResult) {
     setTarget(undefined)
-    if (err instanceof HttpError && err.status === 401) {
-      leave(err)
+    if ('error' in result && result.error instanceof HttpError && result.error.status === 401) {
+      leave(result.error)
       return
     }
-    setNotice(!err)
-    setError(err)
+    setDecision(result)
+    setError(undefined)
     refresh()
   }
   async function logout() {
@@ -200,23 +201,7 @@ export function Dashboard({
             </button>
           </div>
         </header>
-        {error !== undefined && (
-          <p role="alert">
-            {view === 'budget' && error instanceof HttpError
-              ? budgetError(t, error)
-              : errorLabel(t, error)}
-          </p>
-        )}
-        {notice && (
-          <p role="status" className="notice">
-            {view === 'budget'
-              ? t(
-                  'Request accepted. Check the latest node state below.',
-                  '请求已受理。请核对下方最新节点状态。',
-                )
-              : t('Change saved.', '变更已保存。')}
-          </p>
-        )}
+        <Feedback view={view} decision={decision} readError={error} t={t} />
         {busy && (
           <p role="status" className="loading">
             {t('Loading…', '正在加载…')}
@@ -274,5 +259,48 @@ export function Dashboard({
         />
       )}
     </div>
+  )
+}
+
+function Feedback({
+  view,
+  decision,
+  readError,
+  t,
+}: {
+  view: View
+  decision?: DecisionResult
+  readError: unknown
+  t: Text
+}) {
+  const message = (error: unknown) =>
+    view === 'budget' && error instanceof HttpError ? budgetError(t, error) : errorLabel(t, error)
+  if (!decision) return readError === undefined ? null : <p role="alert">{message(readError)}</p>
+  const saved =
+    view === 'budget' ? t('Request accepted.', '请求已受理。') : t('Change saved.', '变更已保存。')
+  if (decision.kind === 'saved' && readError === undefined) {
+    return (
+      <p role="status" className="notice">
+        {saved}
+        {view === 'budget' && t(' Check the latest node state below.', '请核对下方最新节点状态。')}
+      </p>
+    )
+  }
+  return (
+    <p role="alert">
+      {decision.kind === 'saved' && saved}
+      {decision.kind === 'unconfirmed' &&
+        t(
+          'The result is unconfirmed. Check the latest state and audit log before another change.',
+          '结果尚未确认，请核对最新状态和审计日志后再操作。',
+        )}
+      {decision.kind === 'rejected' && t('Change rejected. ', '变更被拒绝。')}
+      {'error' in decision && message(decision.error)}
+      {readError !== undefined &&
+        t(
+          ' The latest data could not be refreshed. Refresh the page before another decision.',
+          '最新数据刷新失败，请先刷新页面再决定下一步。',
+        )}
+    </p>
   )
 }

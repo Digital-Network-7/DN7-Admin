@@ -1,12 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { reasons, type Reason, type Session } from './api'
+import { HttpError, reasons, type Reason, type Session } from './api'
 import { reasonName, type Text } from './text'
+
+export type DecisionResult =
+  { kind: 'saved' | 'unconfirmed' } | { kind: 'rejected' | 'review'; error: unknown }
 
 export type DecisionProps = {
   session: Session
   t: Text
   cancel: () => void
-  finish: (error?: unknown) => void
+  finish: (result: DecisionResult) => void
 }
 
 export function useModal() {
@@ -37,10 +40,14 @@ export function useSubmission(finish: DecisionProps['finish']) {
     try {
       await action()
     } catch (error) {
-      if (pending.current) finish(error)
+      if (!pending.current) return
+      // Timeouts, invalid replies and server failures may hide a commit.
+      const rejected =
+        error instanceof HttpError && [400, 401, 403, 404, 409, 412, 429].includes(error.status)
+      finish(rejected ? { kind: 'rejected', error } : { kind: 'unconfirmed' })
       return
     }
-    if (pending.current) finish()
+    if (pending.current) finish({ kind: 'saved' })
   }
   return { saving, perform }
 }
