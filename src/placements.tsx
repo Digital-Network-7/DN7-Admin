@@ -38,8 +38,8 @@ export function Placements({ data, t }: { data: PlacementOverview; t: Text }) {
       </div>
       <p>
         {t(
-          'Only live standby connections with both proofs count as ready. A saved assignment can belong to an offline device.',
-          '就绪数只统计已完成双侧确认的在线待命连接。设备离线后仍会保留节点绑定。',
+          'Connected Relays have a control link to the Server. Ready devices have a live standby confirmed by both the Agent and Relay.',
+          '已连接节点与 Server 保持控制连接。待命就绪需 Agent 和 Relay 双方确认。',
         )}
       </p>
       <div className="services">
@@ -62,7 +62,7 @@ export function Placements({ data, t }: { data: PlacementOverview; t: Text }) {
           <dl>
             <Pair label={t('No assignment', '尚未分配')} value={d.unassigned} />
             <Pair label={t('No retirement date', '节点未定退役时间')} value={d.stable} />
-            <Pair label={t('Scheduled to switch', '已安排切换')} value={d.scheduled} />
+            <Pair label={t('Window scheduled', '已安排接替窗口')} value={d.scheduled} />
           </dl>
         </section>
       </div>
@@ -70,18 +70,21 @@ export function Placements({ data, t }: { data: PlacementOverview; t: Text }) {
       <section className="panel" aria-label={upcoming}>
         <div className="panel-head">
           <ArrowRightLeft size={19} />
-          <h3>{t('Handover status', '交接进度')}</h3>
+          <h3>{t('Handover plan', '接替计划')}</h3>
           {warning && <span className="badge warning">{t('Needs attention', '需处理')}</span>}
         </div>
         <dl>
-          <Pair label={t('Awaiting confirmation', '待确认切换')} value={d.awaiting_confirmation} />
+          <Pair
+            label={t('Window open, unconfirmed', '已进入接替窗口，待确认')}
+            value={d.awaiting_confirmation}
+          />
           <Pair
             label={t('Missing replacement', '缺少可用接替节点')}
             value={d.missing_replacement}
           />
           <Pair label={t('Current node retired', '原节点已退役')} value={d.expired} />
           <div>
-            <dt>{t('Next switch · Beijing time', '下次切换 · 北京时间')}</dt>
+            <dt>{t('Next window opens · Beijing time', '下次接替窗口开始 · 北京时间')}</dt>
             <dd>
               {next === null ? (
                 t('None scheduled', '暂无安排')
@@ -94,8 +97,8 @@ export function Placements({ data, t }: { data: PlacementOverview; t: Text }) {
       </section>
       <p className="network-footnote">
         {t(
-          'Each device appears in one assignment or handover category. Switching starts 48 hours before retirement. Revoked devices and suspended accounts are excluded.',
-          '每台设备只计入一种绑定或交接状态。切换在节点退役前 48 小时开始。已撤权设备和已暂停账户不计入统计。',
+          'The window opens 48 hours before retirement. Each device, including offline devices, appears in one assignment or handover category. Revoked devices and suspended accounts are excluded.',
+          '接替窗口在节点退役前 48 小时开启。每台设备只计入一种绑定或接替状态，含离线设备。已撤权设备和已暂停账户不计入统计。',
         )}
       </p>
     </div>
