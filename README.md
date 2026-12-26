@@ -36,7 +36,11 @@ Use `npm run dev` for local editing. The [Vite proxy](vite.config.ts) accepts on
 
 The overview shows terminal and file Relay control links separately. Agent control can stay available after new pairing closes. Pairing needs an unused installation slot with valid enrollment and control credentials. The online count describes existing connections. These observations do not guarantee admission for a particular request.
 
-Forward `X-DN7-Overview-Services: 1` through the private proxy for `GET /admin/v1/overview`. If the header is stripped or Server returns the legacy report, file Relay, Agent control and new pairing show **Unknown**. Older builds used the Agent flag inconsistently. Terminal status and reported counts remain visible.
+Forward both `X-DN7-Overview-Services: 1` and `X-DN7-Overview-Health: 1` through the private proxy for `GET /admin/v1/overview`. Older reports keep their original layout. With a legacy report, file Relay, Agent control and new pairing show **Unknown** because older builds used the Agent flag inconsistently.
+
+The optional **Relay admission** panel shows whether each connected Relay reports accepting new tasks. A connection can stay up after admission stops or the signal expires. A connection without negotiated reporting shows **Unknown**. Each request still requires authorization.
+
+**Local time checks** cover Agent history timestamps and metering date assignment only. A pass does not establish service availability, UTC accuracy, billing or backup health. If either is paused, verify server UTC against an independent trusted source and follow the [Server time checks](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/agents.md). Refresh to read the current state.
 
 The read-only [Standby](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/admin.md#standby-counts) page separates connected Relays and confirmed devices from persisted assignments. It shows handovers, missing successors, retired nodes and the next switch in Beijing time. It exposes no device, owner, IP address or connection identifiers.
 

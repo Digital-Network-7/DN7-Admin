@@ -202,19 +202,27 @@ describe('operator service overview', () => {
     file_relay: { configured: true, connected: true },
     agents: { ...legacy.agents, configured: true, pairing_available: false },
   }
-  it('requests service details only on the private overview and accepts both complete shapes', async () => {
+  const health = {
+    agent_history: 'active',
+    metering_dates: 'disabled',
+    terminal_admission: null,
+    file_admission: 'legacy',
+  }
+  it('requests health only on the private overview and accepts all three complete reports', async () => {
+    const current = { ...report, health }
     const call = vi
       .fn()
+      .mockResolvedValueOnce(Response.json(current))
       .mockResolvedValueOnce(Response.json(report))
       .mockResolvedValueOnce(Response.json(legacy))
       .mockResolvedValueOnce(Response.json(session))
     vi.stubGlobal('fetch', call)
-    for (const value of [report, legacy]) {
+    for (const value of [current, report, legacy]) {
       await expect(api.load('overview', null)).resolves.toEqual({ view: 'overview', value })
     }
     await api.me()
-    expect(call).toHaveBeenCalledTimes(3)
-    for (const [path, request] of call.mock.calls.slice(0, 2)) {
+    expect(call).toHaveBeenCalledTimes(4)
+    for (const [path, request] of call.mock.calls.slice(0, 3)) {
       expect(path).toBe('/admin/v1/overview')
       expect(request).toMatchObject({
         method: 'GET',
@@ -222,15 +230,37 @@ describe('operator service overview', () => {
         mode: 'same-origin',
         cache: 'no-store',
         redirect: 'error',
-        headers: { 'X-DN7-Overview-Services': '1' },
+        headers: { 'X-DN7-Overview-Services': '1', 'X-DN7-Overview-Health': '1' },
       })
     }
     expect(call).toHaveBeenNthCalledWith(
-      3,
+      4,
       '/admin/v1/auth/me',
       expect.objectContaining({ headers: { Accept: 'application/json' } }),
     )
   })
+  it.each([
+    ['ready', 'stopped', 'paused'],
+    ['legacy', 'stale', 'active'],
+    ['stopped', 'ready', 'disabled'],
+    ['stale', 'legacy', 'active'],
+  ])(
+    'keeps admission and clock reports independent (%s, %s, %s)',
+    async (terminal, file, dates) => {
+      const value = {
+        ...report,
+        relay: { ...report.relay, configured: true, connected: true },
+        health: {
+          agent_history: 'paused',
+          metering_dates: dates,
+          terminal_admission: terminal,
+          file_admission: file,
+        },
+      }
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(value)))
+      await expect(api.load('overview', null)).resolves.toEqual({ view: 'overview', value })
+    },
+  )
   it.each([
     { agents: legacy.agents },
     { updated_at: 253402300800 },
@@ -242,6 +272,18 @@ describe('operator service overview', () => {
     { agents: { ...report.agents, configured: false } },
     { agents: { ...report.agents, configured: false, online: 0, pairing_available: true } },
     { agents: { ...report.agents, pairing_available: null } },
+    { health: null },
+    { health: { ...health, agent_history: 'disabled' } },
+    { health: { ...health, metering_dates: 'ok' } },
+    { health: { ...health, terminal_admission: 'legacy' } },
+    { health: { ...health, file_admission: null } },
+    { health: { ...health, file_admission: 'unknown' } },
+    { health: { ...health, file_admission: undefined } },
+    { health: { ...health, offset: 5 } },
+    { health, file_relay: undefined },
+    { health, agents: legacy.agents },
+    { health, relay: { ...report.relay, configured: true, connected: true } },
+    { health, file_relay: { ...report.file_relay, connected: false } },
     { owner_id: id },
   ])('rejects a partial or inconsistent report without retrying (%j)', async (change) => {
     const call = vi.fn().mockResolvedValue(Response.json({ ...report, ...change }))
@@ -267,6 +309,7 @@ describe('private network overview', () => {
     expect(call).toHaveBeenCalledWith(
       '/admin/v1/overview/networks',
       expect.objectContaining({
+        headers: { Accept: 'application/json' },
         method: 'GET',
         credentials: 'same-origin',
         cache: 'no-store',

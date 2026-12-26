@@ -858,10 +858,21 @@ footer {
   font-variant-numeric: tabular-nums;
 }
 
+.service-health p {
+  margin-top: 14px;
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.service-health p[role='status'] {
+  color: var(--warn);
+}
+.service-health dl > div,
 .network-report dl > div {
   flex-wrap: wrap;
   gap: 5px 12px;
 }
+.service-health dd,
 .network-report dd {
   margin-left: auto;
   overflow-wrap: anywhere;

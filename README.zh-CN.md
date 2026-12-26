@@ -36,7 +36,11 @@ npm run preview
 
 概览分别显示终端和文件传输的 Relay 控制连接。新设备配对需要空闲安装位，且注册与控制凭据均有效。即使无法开始新配对，Agent 控制服务仍可能可用。在线数只统计已有连接。这些状态不保证具体操作能够获准。
 
-私有反向代理应为 `GET /admin/v1/overview` 透传 `X-DN7-Overview-Services: 1`。部分旧版 Server 赋予 Agent 标志不同含义。如果代理移除了该请求头，或 Server 只返回旧格式，文件 Relay、Agent 控制及新设备配对将显示为**未知**，终端状态和已报告的数量仍可查看。
+私有反向代理应为 `GET /admin/v1/overview` 同时透传 `X-DN7-Overview-Services: 1` 和 `X-DN7-Overview-Health: 1`。旧格式保留原布局。部分早期 Server 赋予 Agent 标志不同含义，收到最早的概览格式时，文件 Relay、Agent 控制及新设备配对显示为**未知**。
+
+**Relay 接单状态**分别显示终端和文件控制连接上报的接单情况。停止接单或信号过期时，控制连接仍可能在线。未协商状态上报的连接显示为**未知**。每次请求仍需单独授权。
+
+**本地时间校验**只反映 Agent 历史写入和计量日期归属的时间保护。校验通过不能证明服务已启用、UTC 准确、计费或备份正常。任一项暂停时，请用独立可信来源核准服务器 UTC 时间，参照 [Server 核时步骤](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/agents.zh-CN.md)检查，再刷新查看最新状态。
 
 [节点待命](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/admin.zh-CN.md#待命统计)只读页分别展示已连接的 Relay、确认就绪的设备及持久化绑定状态。可查看待确认、缺少接替节点、已退役的设备数量和以北京时间显示的下次切换时间。页面不展示设备、用户、IP 或连接标识。
 

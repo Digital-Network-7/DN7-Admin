@@ -166,11 +166,26 @@ const serviceOverview = legacyOverview.extend({
   file_relay: relayStatus,
   agents: legacyOverview.shape.agents.extend({ pairing_available: z.boolean() }),
 })
-const overview = z.union([serviceOverview, legacyOverview]).refine((report) => {
+const admission = z.enum(['legacy', 'ready', 'stale', 'stopped']).nullable()
+const health = z.strictObject({
+  agent_history: z.enum(['active', 'paused']),
+  metering_dates: z.enum(['disabled', 'active', 'paused']),
+  terminal_admission: admission,
+  file_admission: admission,
+})
+export type OverviewHealth = z.infer<typeof health>
+const healthOverview = serviceOverview.extend({ health })
+const overview = z.union([healthOverview, serviceOverview, legacyOverview]).refine((report) => {
   const { relay, agents } = report
   if ((relay.connected && !relay.configured) || agents.online > agents.bound) return false
   // The legacy flag could describe enrollment rather than control credentials.
   if (!('file_relay' in report)) return true
+  if (
+    'health' in report &&
+    (relay.connected !== (report.health.terminal_admission !== null) ||
+      report.file_relay.connected !== (report.health.file_admission !== null))
+  )
+    return false
   return (
     (!report.file_relay.connected || report.file_relay.configured) &&
     (agents.configured || (agents.online === 0 && !report.agents.pairing_available))
@@ -229,7 +244,10 @@ async function request<T>(
 ): Promise<T> {
   const { method, csrf, body, version, signal } = options
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (path === 'overview' && !method) headers['X-DN7-Overview-Services'] = '1'
+  if (path === 'overview' && !method) {
+    headers['X-DN7-Overview-Services'] = '1'
+    headers['X-DN7-Overview-Health'] = '1'
+  }
   if (csrf) headers['X-CSRF-Token'] = csrf
   if (version !== undefined) headers['If-Match'] = '"' + revision.parse(version) + '"'
   if (options.operation !== undefined) headers['Idempotency-Key'] = id.parse(options.operation)
