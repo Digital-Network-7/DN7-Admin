@@ -1,4 +1,4 @@
-import { Activity, ArrowRightLeft, RadioTower, Server } from 'lucide-react'
+import { Activity, ArrowRightLeft, Hourglass, RadioTower, Server } from 'lucide-react'
 import { type PlacementOverview } from './api'
 import type { Text } from './text'
 import { utcLabel } from './utc'
@@ -13,9 +13,10 @@ function Pair({ label, value }: { label: string; value: number }) {
 }
 
 export function Placements({ data, t }: { data: PlacementOverview; t: Text }) {
-  const { devices: d, nodes, ready, next_handover_at: next } = data
+  const { devices: d, nodes, ready, pending, next_handover_at: next } = data
   const title = t('Device assignments', '设备绑定')
   const status = t('Standby connections', '待命连接')
+  const progress = t('Standby in progress', '设备待命进展')
   const upcoming = t('Relay handovers', '节点切换')
   const warning = d.expired + d.missing_replacement > 0
   const format = (epoch: number) =>
@@ -30,6 +31,19 @@ export function Placements({ data, t }: { data: PlacementOverview; t: Text }) {
       hourCycle: 'h23',
     }).format(epoch * 1000)
 
+  const assignments = (
+    <section className="panel" aria-label={title}>
+      <div className="panel-head">
+        <Server size={19} />
+        <h2>{title}</h2>
+      </div>
+      <dl>
+        <Pair label={t('No assignment', '尚未分配')} value={d.unassigned} />
+        <Pair label={t('No retirement date', '节点未定退役时间')} value={d.stable} />
+        <Pair label={t('Window scheduled', '已安排接替窗口')} value={d.scheduled} />
+      </dl>
+    </section>
+  )
   return (
     <div className="network-report placement-report">
       <div className="stamp">
@@ -54,47 +68,64 @@ export function Placements({ data, t }: { data: PlacementOverview; t: Text }) {
             <Pair label={t('Ready devices', '待命就绪设备')} value={ready} />
           </dl>
         </section>
-        <section className="panel" aria-label={title}>
+        {pending ? (
+          <section className="panel" aria-label={progress}>
+            <div className="panel-head">
+              <Hourglass size={19} />
+              <h2>{progress}</h2>
+            </div>
+            <dl>
+              <Pair label={t('Awaiting assignment', '等待分配可用节点')} value={pending.waiting} />
+              <Pair
+                label={t('Node offered, awaiting request', '已提供新节点，待设备申请')}
+                value={pending.offered}
+              />
+              <Pair
+                label={t('Confirming current node', '当前节点待命确认中')}
+                value={pending.confirming}
+              />
+              <Pair
+                label={t('Switching to new node', '切换中，正在确认新节点')}
+                value={pending.switching}
+              />
+            </dl>
+          </section>
+        ) : (
+          assignments
+        )}
+      </div>
+      <h2 className="section-title">{upcoming}</h2>
+      <div className={pending ? 'services' : undefined}>
+        {pending && assignments}
+        <section className="panel" aria-label={upcoming}>
           <div className="panel-head">
-            <Server size={19} />
-            <h2>{title}</h2>
+            <ArrowRightLeft size={19} />
+            <h3>{t('Handover plan', '接替计划')}</h3>
+            {warning && <span className="badge warning">{t('Needs attention', '需处理')}</span>}
           </div>
           <dl>
-            <Pair label={t('No assignment', '尚未分配')} value={d.unassigned} />
-            <Pair label={t('No retirement date', '节点未定退役时间')} value={d.stable} />
-            <Pair label={t('Window scheduled', '已安排接替窗口')} value={d.scheduled} />
+            <Pair
+              label={t('Window open, unconfirmed', '已进入接替窗口，待确认')}
+              value={d.awaiting_confirmation}
+            />
+            <Pair
+              label={t('Missing replacement', '缺少可用接替节点')}
+              value={d.missing_replacement}
+            />
+            <Pair label={t('Current node retired', '原节点已退役')} value={d.expired} />
+            <div>
+              <dt>{t('Next window opens · Beijing time', '下次接替窗口开始 · 北京时间')}</dt>
+              <dd>
+                {next === null ? (
+                  t('None scheduled', '暂无安排')
+                ) : (
+                  <time dateTime={new Date(next * 1000).toISOString()}>{format(next)}</time>
+                )}
+              </dd>
+            </div>
           </dl>
         </section>
       </div>
-      <h2 className="section-title">{upcoming}</h2>
-      <section className="panel" aria-label={upcoming}>
-        <div className="panel-head">
-          <ArrowRightLeft size={19} />
-          <h3>{t('Handover plan', '接替计划')}</h3>
-          {warning && <span className="badge warning">{t('Needs attention', '需处理')}</span>}
-        </div>
-        <dl>
-          <Pair
-            label={t('Window open, unconfirmed', '已进入接替窗口，待确认')}
-            value={d.awaiting_confirmation}
-          />
-          <Pair
-            label={t('Missing replacement', '缺少可用接替节点')}
-            value={d.missing_replacement}
-          />
-          <Pair label={t('Current node retired', '原节点已退役')} value={d.expired} />
-          <div>
-            <dt>{t('Next window opens · Beijing time', '下次接替窗口开始 · 北京时间')}</dt>
-            <dd>
-              {next === null ? (
-                t('None scheduled', '暂无安排')
-              ) : (
-                <time dateTime={new Date(next * 1000).toISOString()}>{format(next)}</time>
-              )}
-            </dd>
-          </div>
-        </dl>
-      </section>
       <p className="network-footnote">
         {t(
           'The window opens 48 hours before retirement. Each device, including offline devices, appears in one assignment or handover category. Revoked devices and suspended accounts are excluded.',

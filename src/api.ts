@@ -123,6 +123,14 @@ const placements = z
     updated_at: timestamp.min(1),
     next_handover_at: timestamp.min(1).nullable(),
     ready: count,
+    pending: z
+      .strictObject({
+        waiting: count,
+        offered: count,
+        confirming: count,
+        switching: count,
+      })
+      .optional(),
     nodes: z.strictObject({ configured: count.max(99), connected: count.max(99) }),
     devices: z.strictObject({
       unassigned: count,
@@ -133,16 +141,21 @@ const placements = z
       expired: count,
     }),
   })
-  .refine(({ updated_at, next_handover_at, ready, nodes, devices }) => {
+  .refine(({ updated_at, next_handover_at, ready, pending, nodes, devices }) => {
     const bound =
       devices.stable +
       devices.scheduled +
       devices.awaiting_confirmation +
       devices.missing_replacement +
       devices.expired
+    const total = bound + devices.unassigned
+    const inProgress = pending
+      ? pending.waiting + pending.offered + pending.confirming + pending.switching
+      : 0
     return (
-      Number.isSafeInteger(bound + devices.unassigned) &&
+      Number.isSafeInteger(total) &&
       ready <= bound &&
+      ready + inProgress <= total &&
       nodes.connected <= nodes.configured &&
       (devices.scheduled === 0
         ? next_handover_at === null
@@ -244,6 +257,8 @@ async function request<T>(
 ): Promise<T> {
   const { method, csrf, body, version, signal } = options
   const headers: Record<string, string> = { Accept: 'application/json' }
+  if (path === 'overview/placements' && !method)
+    headers.Accept = 'application/json;profile=dn7-standby, application/json'
   if (path === 'overview' && !method) {
     headers['X-DN7-Overview-Services'] = '1'
     headers['X-DN7-Overview-Health'] = '1'

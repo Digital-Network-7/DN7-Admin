@@ -335,6 +335,7 @@ describe('private network overview', () => {
 })
 
 describe('private standby overview', () => {
+  const pending = { waiting: 1, offered: 1, confirming: 0, switching: 1 }
   const report = {
     updated_at: 1950000000,
     next_handover_at: 1950000300,
@@ -355,12 +356,30 @@ describe('private standby overview', () => {
     expect(await api.load('placements', null)).toEqual({ view: 'placements', value: report })
     expect(request).toHaveBeenCalledWith(
       '/admin/v1/overview/placements',
-      expect.objectContaining({ credentials: 'same-origin', cache: 'no-store' }),
+      expect.objectContaining({
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json;profile=dn7-standby, application/json' },
+      }),
     )
     await expect(api.load('placements', id)).rejects.toMatchObject({ status: 400 })
     expect(request).toHaveBeenCalledTimes(1)
   })
+  it('allows pending phases up to the total inventory, including unassigned devices', async () => {
+    const value = { ...report, pending }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(value)))
+    await expect(api.load('placements', null)).resolves.toEqual({ view: 'placements', value })
+  })
   it.each([
+    { pending: null },
+    { pending: { waiting: 1, offered: 1, confirming: 0 } },
+    { pending: { ...pending, switching: 2 } },
+    { pending: { ...pending, waiting: -1 } },
+    { pending: { ...pending, confirming: 0.25 } },
+    { pending: { ...pending, offered: Number.MAX_SAFE_INTEGER + 1 } },
+    { pending: { ...pending, relay_id: id } },
+    { pending: { ...pending, idle: 0 } },
     { updated_at: 0 },
     { next_handover_at: 1950000000 },
     { next_handover_at: null },
