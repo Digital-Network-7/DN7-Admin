@@ -65,7 +65,8 @@ export function MembershipDialog({
   const requiresDate = choice === 'pro' || choice === 'ultra'
   const invalid = requiresDate && !!until && !action
   const warning = current?.plan !== 'free' && !!choice
-  const expired = current?.ends_at != null && current.ends_at <= now
+  // The server decides the outcome of a write already in flight.
+  const expired = !saving && current?.ends_at != null && current.ends_at <= now
   const summary =
     choice === 'free'
       ? t(

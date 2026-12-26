@@ -265,6 +265,7 @@ export function Dashboard({
       </main>
       {target && (
         <Change
+          key={target.kind + target.record.id}
           target={target}
           session={session}
           t={t}

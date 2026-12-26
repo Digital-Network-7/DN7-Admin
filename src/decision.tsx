@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { reasons, type Reason, type Session } from './api'
 import { reasonName, type Text } from './text'
 
@@ -22,6 +22,14 @@ export function useModal() {
 export function useSubmission(finish: DecisionProps['finish']) {
   const pending = useRef(false)
   const [saving, setSaving] = useState(false)
+  // Replacing the dialog revokes its callback, even if the server can
+  // still commit the pending write. Never retry it on another editor.
+  useLayoutEffect(
+    () => () => {
+      pending.current = false
+    },
+    [],
+  )
   async function perform(action: () => Promise<unknown>) {
     if (pending.current) return
     pending.current = true
@@ -29,10 +37,10 @@ export function useSubmission(finish: DecisionProps['finish']) {
     try {
       await action()
     } catch (error) {
-      finish(error)
+      if (pending.current) finish(error)
       return
     }
-    finish()
+    if (pending.current) finish()
   }
   return { saving, perform }
 }

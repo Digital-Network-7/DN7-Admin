@@ -40,7 +40,7 @@ All operator roles have a read-only [Networks](https://github.com/Digital-Networ
 
 To manage [personal access](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/membership.md), choose the plan in an active account's row. Verify the masked account and current UTC dates. Select Pro or Ultra and an end time within one calendar year, or end an existing paid term by choosing Free. Replacing a plan takes effect immediately and discards the unused term. Select a reason and confirm the decision. These actions involve no payment or automatic renewal.
 
-Each decision uses the current membership revision and its own idempotency key. The console never automatically repeats a write. If a change fails or another tab has updated the membership, review the refreshed account and audit history before making another decision.
+Each decision uses the current membership revision and its own idempotency key. If a term expires while saving, wait for the response. A late response cannot close another account's editor. The console never automatically repeats a write. If a change fails or another tab has updated the membership, review the refreshed account and audit history before making another decision.
 
 **Suspending a user ends their logins, terminal sessions and file transfers, and permanently retires all existing Agent installations.** Restoring access preserves saved hosts. The user must sign in again and enroll fresh Agent installations. Changing an operator's access ends that operator's sessions. Each edit needs a reason and confirmation. Refresh before retrying an interrupted edit.
 
