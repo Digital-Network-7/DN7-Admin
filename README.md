@@ -34,6 +34,10 @@ Use `npm run dev` for local editing. The [Vite proxy](vite.config.ts) accepts on
 | Auditor         | Overview and audit history                                                                      |
 | Administrator   | All views, node admission, personal memberships and changes to other operators' access          |
 
+The overview shows terminal and file Relay control links separately. Agent control can stay available after new pairing closes. Pairing needs an unused installation slot with valid enrollment and control credentials. The online count describes existing connections. These observations do not guarantee admission for a particular request.
+
+Forward `X-DN7-Overview-Services: 1` through the private proxy for `GET /admin/v1/overview`. If the header is stripped or Server returns the legacy report, file Relay, Agent control and new pairing show **Unknown**. Older builds used the Agent flag inconsistently. Terminal status and reported counts remain visible.
+
 The read-only [Standby](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/admin.md#standby-counts) page separates connected Relays and confirmed devices from persisted assignments. It shows handovers, missing successors, retired nodes and the next switch in Beijing time. It exposes no device, owner, IP address or connection identifiers.
 
 All operator roles have a read-only [Networks](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/networks.md) view. Counts distinguish plan eligibility, freezes by region or quota, account suspension and outstanding Relay updates. This view exposes no network names or device details. Forwarding is disabled.

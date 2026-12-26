@@ -34,6 +34,10 @@ npm run preview
 | 审计员     | 概览和审计历史                                                    |
 | 系统管理员 | 全部页面、节点准入、个人会员授权及其他管理员的权限管理            |
 
+概览分别显示终端和文件传输的 Relay 控制连接。新设备配对需要空闲安装位，且注册与控制凭据均有效。即使无法开始新配对，Agent 控制服务仍可能可用。在线数只统计已有连接。这些状态不保证具体操作能够获准。
+
+私有反向代理应为 `GET /admin/v1/overview` 透传 `X-DN7-Overview-Services: 1`。部分旧版 Server 赋予 Agent 标志不同含义。如果代理移除了该请求头，或 Server 只返回旧格式，文件 Relay、Agent 控制及新设备配对将显示为**未知**，终端状态和已报告的数量仍可查看。
+
 [节点待命](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/admin.zh-CN.md#待命统计)只读页分别展示已连接的 Relay、确认就绪的设备及持久化绑定状态。可查看待确认、缺少接替节点、已退役的设备数量和以北京时间显示的下次切换时间。页面不展示设备、用户、IP 或连接标识。
 
 所有角色均可查看[私网概览](https://github.com/Digital-Network-7/DN7-Server/blob/main/docs/networks.zh-CN.md)。各分区分别统计套餐内、超额冻结、分区冻结和账户暂停的配置，另列 Relay 回执和待重试的变更。只读页面不展示私网名或设备详情。流量转发尚未开放。

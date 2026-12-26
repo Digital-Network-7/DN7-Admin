@@ -166,6 +166,67 @@ describe('personal membership authority', () => {
   })
 })
 
+describe('operator service overview', () => {
+  const legacy = {
+    updated_at: 1950000000,
+    accounts: { active: 1, suspended: 0 },
+    relay: { configured: false, connected: false, ready: 0, pending: 0, closing: 0 },
+    // Older servers could report enrollment expiry despite an online control.
+    agents: { configured: false, bound: 1, online: 1 },
+  }
+  const report = {
+    ...legacy,
+    file_relay: { configured: true, connected: true },
+    agents: { ...legacy.agents, configured: true, pairing_available: false },
+  }
+  it('requests service details only on the private overview and accepts both complete shapes', async () => {
+    const call = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(report))
+      .mockResolvedValueOnce(Response.json(legacy))
+      .mockResolvedValueOnce(Response.json(session))
+    vi.stubGlobal('fetch', call)
+    for (const value of [report, legacy]) {
+      await expect(api.load('overview', null)).resolves.toEqual({ view: 'overview', value })
+    }
+    await api.me()
+    expect(call).toHaveBeenCalledTimes(3)
+    for (const [path, request] of call.mock.calls.slice(0, 2)) {
+      expect(path).toBe('/admin/v1/overview')
+      expect(request).toMatchObject({
+        method: 'GET',
+        credentials: 'same-origin',
+        mode: 'same-origin',
+        cache: 'no-store',
+        redirect: 'error',
+        headers: { 'X-DN7-Overview-Services': '1' },
+      })
+    }
+    expect(call).toHaveBeenNthCalledWith(
+      3,
+      '/admin/v1/auth/me',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+    )
+  })
+  it.each([
+    { agents: legacy.agents },
+    { file_relay: undefined },
+    { file_relay: { connected: true, configured: false } },
+    { file_relay: { ...report.file_relay, address: 'private' } },
+    { relay: { ...report.relay, connected: true } },
+    { agents: { ...report.agents, bound: 0 } },
+    { agents: { ...report.agents, configured: false } },
+    { agents: { ...report.agents, configured: false, online: 0, pairing_available: true } },
+    { agents: { ...report.agents, pairing_available: null } },
+    { owner_id: id },
+  ])('rejects a partial or inconsistent report without retrying (%j)', async (change) => {
+    const call = vi.fn().mockResolvedValue(Response.json({ ...report, ...change }))
+    vi.stubGlobal('fetch', call)
+    await expect(api.load('overview', null)).rejects.toMatchObject({ status: 502 })
+    expect(call).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('private network overview', () => {
   const partition = { eligible: 1, frozen_limit: 0, frozen_region: 0, disabled: 0 }
   const report = {

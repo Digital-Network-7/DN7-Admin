@@ -151,17 +151,30 @@ const placements = z
   })
 export type PlacementOverview = z.infer<typeof placements>
 
-const overview = z.strictObject({
+const relayStatus = z.strictObject({ configured: z.boolean(), connected: z.boolean() })
+const legacyOverview = z.strictObject({
   updated_at: count,
   accounts: z.strictObject({ active: count, suspended: count }),
-  relay: z.strictObject({
-    configured: z.boolean(),
-    connected: z.boolean(),
+  relay: relayStatus.extend({
     ready: count,
     pending: count,
     closing: count,
   }),
   agents: z.strictObject({ configured: z.boolean(), bound: count, online: count }),
+})
+const serviceOverview = legacyOverview.extend({
+  file_relay: relayStatus,
+  agents: legacyOverview.shape.agents.extend({ pairing_available: z.boolean() }),
+})
+const overview = z.union([serviceOverview, legacyOverview]).refine((report) => {
+  const { relay, agents } = report
+  if ((relay.connected && !relay.configured) || agents.online > agents.bound) return false
+  // The legacy flag could describe enrollment rather than control credentials.
+  if (!('file_relay' in report)) return true
+  return (
+    (!report.file_relay.connected || report.file_relay.configured) &&
+    (agents.configured || (agents.online === 0 && !report.agents.pairing_available))
+  )
 })
 function page<T extends z.ZodType>(schema: T, after: z.ZodType<string>) {
   return z.strictObject({ items: z.array(schema).max(40), next_cursor: after.nullable() })
@@ -216,6 +229,7 @@ async function request<T>(
 ): Promise<T> {
   const { method, csrf, body, version, signal } = options
   const headers: Record<string, string> = { Accept: 'application/json' }
+  if (path === 'overview' && !method) headers['X-DN7-Overview-Services'] = '1'
   if (csrf) headers['X-CSRF-Token'] = csrf
   if (version !== undefined) headers['If-Match'] = '"' + revision.parse(version) + '"'
   if (options.operation !== undefined) headers['Idempotency-Key'] = id.parse(options.operation)
