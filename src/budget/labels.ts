@@ -30,19 +30,19 @@ export const stateName = (t: Text, mode: ActiveBudget['mode']) =>
   })[mode]
 export const causeName = (t: Text, reason: ActiveBudget['reason']) =>
   ({
-    startup: t('Awaiting a new provider snapshot after startup.', '节点启动后等待新的供应商快照。'),
+    startup: t('The node started with admission locked.', '节点启动时进入锁停状态。'),
     manual: t('An administrator changed the admission state.', '管理员手动变更了准入状态。'),
     healthy: t(
       'The last provider estimate met the admission requirements.',
       '上次供应商估算符合准入要求。',
     ),
     low: t('Available capacity fell below the admission threshold.', '可新增额度低于准入阈值。'),
-    exhausted: t('The available budget is exhausted.', '可用额度已耗尽。'),
+    exhausted: t('The available budget was exhausted.', '当时的可用额度已耗尽。'),
     expired: t('The provider snapshot expired.', '供应商快照已过期。'),
     period_end: t('The provider billing period ended.', '供应商账期已结束。'),
     deadline: t('The drain deadline was reached.', '已到排空截止时间。'),
     rollback: t('The server clock moved backwards.', '服务端检测到时钟回拨。'),
-    new_period: t('A new provider billing period requires review.', '新供应商账期需要复核。'),
+    new_period: t('A new provider billing period began.', '已进入新的供应商账期。'),
   })[reason]
 export const actionName = (t: Text, kind: RequestKind) =>
   ({

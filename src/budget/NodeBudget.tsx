@@ -102,7 +102,10 @@ function Active({ budget: state, t, session, finish }: Props & { budget: ActiveB
             {stateName(t, state.mode)}
           </span>
         </div>
-        <p>{causeName(t, state.reason)}</p>
+        <p>
+          {state.mode === 'locked' && <strong>{t('Last lock reason', '上次锁停原因')} · </strong>}
+          {causeName(t, state.reason)}
+        </p>
         <div className="node-metadata">
           <span>
             {t('Relay ID', '中继 ID')} <code>{state.relay_id}</code>
@@ -162,12 +165,17 @@ function Active({ budget: state, t, session, finish }: Props & { budget: ActiveB
             )}
           </p>
         )}
-        {state.mode === 'locked' && (
+        {state.mode === 'locked' && !stale && (
           <p className="node-note">
-            {t(
-              'After startup or a lock, submit a fresh, qualifying snapshot. Admission stays locked until an administrator explicitly resumes it.',
-              '启动或锁停后请提交符合条件的新快照。管理员显式确认恢复前，节点保持锁停。',
-            )}
+            {canApply(state, 'resume', now)
+              ? t(
+                  'The current snapshot qualifies. Admission stays locked until an administrator resumes it.',
+                  '当前快照符合恢复条件。管理员确认恢复准入前，节点保持锁停。',
+                )
+              : t(
+                  'A fresh, qualifying snapshot is required before an administrator can resume admission.',
+                  '需要先提交符合条件的新快照，管理员才能恢复准入。',
+                )}
           </p>
         )}
         {state.mode === 'drain' && (

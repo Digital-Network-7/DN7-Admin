@@ -138,6 +138,13 @@ test('provider readings and decisions are independently reviewed, versioned and 
     body: { snapshot: sample, reason: 'review', confirm: true },
   })
   await expect(button(page, 'Resume admission')).toBeEnabled()
+  await expect(page.locator('.node-status')).not.toContainText('Awaiting a new provider snapshot')
+  await expect(page.locator('.node-status')).toContainText('The current snapshot qualifies')
+  await expect(page.locator('.node-status')).toContainText('Last lock reason')
+  await button(page, '简体中文').click()
+  await expect(page.locator('.node-status')).toContainText('当前快照符合恢复条件')
+  await expect(button(page, '恢复准入')).toBeEnabled()
+  await button(page, 'English').click()
   await button(page, 'Resume admission').click()
   const opened = await confirm(page, 'Resume admission')
   expect(opened.mode).toBe('open')
@@ -183,6 +190,10 @@ test('provider readings and decisions are independently reviewed, versioned and 
   const stopped = await confirm(page, 'Lock node')
   expect(stopped.mode).toBe('locked')
   await expect(button(page, 'Resume admission')).toBeDisabled()
+  await expect(page.locator('.node-status')).toContainText(
+    'A fresh, qualifying snapshot is required',
+  )
+  await expect(page.locator('.node-status')).not.toContainText('The current snapshot qualifies')
   expect(writes).toHaveLength(6)
   await button(page, 'Audit log').click()
   for (const title of [
